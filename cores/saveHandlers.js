@@ -1,5 +1,5 @@
 import { prisma } from "../config/prisma.js";
-import { storeRowsWithinBand } from "./priceBand.js";
+import { headlineRow } from "./priceBand.js";
 
 export async function saveMasterProduct(product, merchantId) {
   try {
@@ -208,8 +208,33 @@ async function ensureStore(merchantId, code) {
 }
 
 /**
+ * Código de la tienda online de un comercio (`merchant_stores.store_type = 'online'`, activa),
+ * o null si no tiene una configurada. Es la sucursal cuyo precio se publica (issue #38); se
+ * configura desde el backoffice de Laravel, así que se relee cada 10 minutos en vez de
+ * quedar fija hasta reiniciar el proceso. Con más de una, gana la de menor id (igual que
+ * `MerchantStore::onlineStoreIdFor()` en Laravel).
+ */
+const ONLINE_STORE_TTL_MS = 10 * 60 * 1000;
+const onlineStoreCache = new Map();
+
+export async function onlineStoreCode(merchantId) {
+  const cached = onlineStoreCache.get(merchantId);
+  if (cached && Date.now() - cached.at < ONLINE_STORE_TTL_MS) return cached.code;
+
+  const store = await prisma.merchantStore.findFirst({
+    where: { merchantId, storeType: 'online', isActive: true },
+    orderBy: { id: 'asc' },
+    select: { externalReference: true },
+  });
+  const code = store?.externalReference ?? null;
+  onlineStoreCache.set(merchantId, { code, at: Date.now() });
+  return code;
+}
+
+/**
  * Follower con precios por sucursal (Coto). Skip si el EAN no está en el master.
- * Escribe headline = MIN entre sucursales + price_history + merchant_store_prices.
+ * Escribe headline (ver `headlineRow`: tienda online, o mediana, o MIN si el comercio no
+ * tiene tienda online configurada) + price_history + merchant_store_prices.
  */
 export async function saveCotoProduct(product, merchantId) {
   try {
@@ -223,27 +248,24 @@ export async function saveCotoProduct(product, merchantId) {
 
     const stores = Array.isArray(product.storePrices) ? product.storePrices : [];
     const available = stores.filter((s) => s.isAvailable && s.price != null);
-    const source = available.length > 0 ? available : stores;
 
-    if (source.length === 0) {
+    // Headline: el precio de la tienda online del comercio, con la mediana entre sucursales
+    // de respaldo (issue #38). Sin tienda online configurada, el MIN dentro de la banda de
+    // siempre. Tiene que dar lo mismo que el rollup de Laravel
+    // (App\Services\Prices\PricePlausibility::headlineRow): si se toca una, tocar la otra.
+    const onlineCode = await onlineStoreCode(merchantId);
+    const headlineStore = headlineRow(stores, onlineCode ? (s) => s.code === onlineCode : null);
+
+    if (!headlineStore) {
       return { saved: false, reason: 'no_prices' };
     }
 
-    // Headline = MIN entre sucursales, pero SOLO entre las que están dentro de la banda.
-    //
-    // El MIN crudo dejaba que una sola fila con basura definiera el precio publicado: 31 de
-    // 33 sucursales decían $3.859,99 para la misma pasta dental y el headline salía $53,76.
-    // La banda tiene que dar el mismo resultado que la del lado Laravel
-    // (App\Services\Prices\PricePlausibility::storeRowsWithinBand) — si se toca una, tocar
-    // la otra, porque Laravel reconcilia esto mismo en merchant-store-prices:rollup.
-    const candidates = storeRowsWithinBand(source);
-    const minRow = candidates.reduce((min, s) => (s.price < min.price ? s : min), candidates[0]);
-    const headlinePrice = minRow.price;
-    const headlineList = minRow.listPrice;
+    const headlinePrice = headlineStore.price;
+    const headlineList = headlineStore.listPrice;
 
     // Precio por unidad de medida de la sucursal que define el headline, para que el
     // "precio por litro" sea coherente con el precio que se publica (Ley 22.802).
-    const headlineReference = minRow.referencePrice ?? null;
+    const headlineReference = headlineStore.referencePrice ?? null;
     const referenceUnit = product.referenceUnit ?? null;
 
     const merchantProduct = await prisma.merchantProduct.upsert({
