@@ -1,0 +1,419 @@
+{
+  "captured_at": "2026-12-08",
+  "note": "Formato del BFF desde ~2026-10-31: detalle en /personalizacion/v1/promociones/idPromocion/{id}, errors:[] en toda respuesta.",
+  "list": {
+    "meta": {
+      "method": "GET",
+      "operation": "/api/v1/spa/promociones/catalogo"
+    },
+    "data": {
+      "list": [
+        {
+          "id": 150672,
+          "promocion": "Hasta 6 cuotas sin interés",
+          "idMarca": 122059,
+          "imagen": "cascanueces.png",
+          "fondo": null,
+          "titulo": "Teatro Colón: El Cascanueces",
+          "subtitulo": "Entretenimiento",
+          "adicional": null,
+          "callToAction": null,
+          "eminent": false,
+          "pagoQR": false,
+          "contactLess": false,
+          "tipoPromocion": "Marca",
+          "link": null,
+          "pagoNFC": false,
+          "flagNovedad": false,
+          "haberes": false,
+          "autogestivas": false,
+          "onTop": false,
+          "proximamente": false,
+          "leyendaDiasAplicacion": "Todos los días",
+          "mediosDePago": [
+            "TarjetaVisa.png",
+            "TarjetaMasterCard.png"
+          ],
+          "modeloAtencion": {
+            "nombre": "Masivo",
+            "exclusivo": false
+          },
+          "idExperiencia": null,
+          "esRegresiva": false,
+          "fechaHasta": "2026-12-27T00:00:00"
+        },
+        {
+          "id": 170215,
+          "promocion": "10% de ahorro y hasta 12 cuotas sin interés",
+          "idMarca": 3475,
+          "imagen": "fiter_180.png",
+          "fondo": null,
+          "titulo": "Fiter",
+          "subtitulo": "Salud y Bienestar",
+          "adicional": null,
+          "callToAction": null,
+          "eminent": false,
+          "pagoQR": true,
+          "contactLess": false,
+          "tipoPromocion": "Marca",
+          "link": null,
+          "pagoNFC": false,
+          "flagNovedad": false,
+          "haberes": false,
+          "autogestivas": false,
+          "onTop": false,
+          "proximamente": false,
+          "leyendaDiasAplicacion": "Todos los días",
+          "mediosDePago": [
+            "TarjetaVisa.png",
+            "TarjetaMasterCard.png",
+            "TarjetaAmericanExpress.png"
+          ],
+          "modeloAtencion": {
+            "nombre": "Masivo",
+            "exclusivo": false
+          },
+          "idExperiencia": null,
+          "esRegresiva": false,
+          "fechaHasta": "2026-12-31T00:00:00"
+        },
+        {
+          "id": 170216,
+          "promocion": "15% de ahorro y hasta 12 cuotas sin interés",
+          "idMarca": 3475,
+          "imagen": "fiter_180.png",
+          "fondo": null,
+          "titulo": "Fiter",
+          "subtitulo": "Salud y Bienestar",
+          "adicional": null,
+          "callToAction": null,
+          "eminent": true,
+          "pagoQR": true,
+          "contactLess": false,
+          "tipoPromocion": "Marca",
+          "link": null,
+          "pagoNFC": false,
+          "flagNovedad": false,
+          "haberes": false,
+          "autogestivas": false,
+          "onTop": false,
+          "proximamente": false,
+          "leyendaDiasAplicacion": "Todos los días",
+          "mediosDePago": [
+            "TarjetaVisa.png",
+            "TarjetaMasterCard.png",
+            "TarjetaAmericanExpress.png"
+          ],
+          "modeloAtencion": {
+            "nombre": "Eminent",
+            "exclusivo": true
+          },
+          "idExperiencia": null,
+          "esRegresiva": false,
+          "fechaHasta": "2026-12-31T00:00:00"
+        }
+      ],
+      "totalSize": 3
+    },
+    "errors": []
+  },
+  "details": {
+    "170215": {
+      "id": 170215,
+      "uriCatalogo": "/catalogo?idCategoria=3",
+      "marca": {
+        "id": 3475,
+        "nombre": "Fiter",
+        "tipoPromocion": "Marca",
+        "categoria": {
+          "id": 3,
+          "descripcion": "Salud y Bienestar",
+          "imagen": "Imagen categoria salud y bienestar.png",
+          "emoji": "heartHand"
+        },
+        "imagen": "fiter_180.png",
+        "urlTiendaOnline": null
+      },
+      "categoria": null,
+      "modeloAtencion": {
+        "nombre": "Masivo",
+        "exclusivo": false
+      },
+      "tarjetas": {
+        "debito": [
+          "Vdebito80x80azul.png"
+        ],
+        "credito": [
+          "TarjetaVisa.png",
+          "TarjetaMasterCard.png",
+          "TarjetaAmericanExpress.png"
+        ]
+      },
+      "tipoPromocion": "Marca",
+      "financiero": {
+        "monedaConsumo": "Pesos",
+        "porcentajeAhorro": 10,
+        "topeReintegro": 0,
+        "tipoTope": "Sin Tope",
+        "cfteaIndividuo": 0,
+        "cfteaComercio": 0,
+        "cuotasSinInteres": {
+          "desde": 2,
+          "hasta": 12
+        },
+        "cuotasVariables": [],
+        "compra": {
+          "minimo": null,
+          "maximo": null
+        }
+      },
+      "vigencia": {
+        "fechaDesde": "01/07/2026",
+        "fechaHasta": "31/12/2026",
+        "diasAplicacion": [
+          "Lu",
+          "Ma",
+          "Mi",
+          "Ju",
+          "Vi",
+          "Sa",
+          "Do"
+        ],
+        "periodicidad": null,
+        "franjaHoraria": null
+      },
+      "leyendas": {
+        "compra": "Todos los días en los comercios adheridos.",
+        "paga": "Pagando con MODO desde la App Galicia, eligiendo tu <b>Tarjeta de Débito Visa o tus Tarjetas Galicia</b>.",
+        "ahorro": "10% de ahorro y hasta 12 cuotas sin interés",
+        "consumida": "Aprovechaste las cuotas sin interés y vas a encontrar el reintegro en tu caja de ahorro.",
+        "legales": "CARTERA DE CONSUMO. Promoción del 10% de ahorro y hasta 12 cuotas sin interés, en compras realizadas en el País. Sin tope de reintegro. Válida para todos los días  comprendidos entre el 01/07/2026 y el 31/12/2026, para compras realizadas con Tarjeta Galicia Débito, Tarjeta Visa, Tarjeta Mastercard y Tarjeta American Express escaneando el QR de MODO desde la app Galicia y/o MODO. No aplica para pagos con dinero en cuenta y/o transferencia. Promoción valida únicamente en los comercios adheridos. El importe ahorrado se acreditará dentro de los 10 días hábiles posteriores a la compra en la caja de ahorro común. Para acceder a la promoción, el participante deberá tener abierta una caja de ahorro común en el Banco, en donde se acreditará el monto del reintegro. Si el cliente tuviera más de una cuenta, el crédito se realizará en cualquiera de ellas a elección del Banco. Dicha promoción no es acumulable con otras promociones vigentes. Ejemplo: En una compra de $1000 y se paga en 12 cuotas: el importe del ahorro es de $100 y el valor de las cuotas será de $83.33. No aplica para compras realizadas con tarjetas de Credito Visa Business, Visa Rural y Tarjetas de Débito emitidas a por Anses para Asignación Universal por hijo ni Progresar. La promoción no aplica a pagos a través de billeteras virtuales (excepto Modo), mPos y/o plataformas de pago online. MODO es marca registrada por Play Digital S.A., CUIT 30-71682943-6, con domicilio en Av. del Libertador 7208, Torre I, Piso 3, CABA (“PDSA”) y es un Proveedor de Servicios Tecnológicos de Banco de Galicia y Buenos Aires S.A.U. Sólo podrán participar de la promoción aquellos clientes que al momento de comprar se encuentren al día con sus productos. Banco Galicia solo es el medio de pago para la adquisición del producto/servicio. Si el cliente estuviere adherido al beneficio de reintegro en dólares, se aplicarán dichas condiciones, disponibles aquí: App Galicia u Online Banking> Beneficios> Mas> Beneficios en dólares. El Banco podrá limitar o excluir el acceso a promociones y beneficios vigentes o futuros en caso de incumplimiento de los términos y condiciones de los productos y/o promociones, o conductas abusivas o contrarias a su finalidad. En caso de anulación, devolución o reversión de la transacción que originó el beneficio, el Banco podrá revocar el reintegro y debitar el importe correspondiente de la cuenta acreditada, la tarjeta de crédito o compensarlo con otros saldos o beneficios futuros. Ofrecido por Banco de Galicia y Buenos Aires S.A.U. CUIT: 30-50000173-5, Tte. J.D. Perón 430 (C1038AAI), CABA, Argentina. Tasa Nominal Anual “TNA”: 0,00%, Tasa Efectiva Anual “TEA”: 0,00%, Costo Financiero Total Efectivo Anual “CFTEA”: 0,00%.“CFTEA”+IVA: 0,00%. \n\n ",
+        "tope": "Sin tope de reintegro.",
+        "comunicacionRubro": "",
+        "vigencia": "Desde el 01/07/26 hasta el 31/12/26.",
+        "subtitulo": "Salud y Bienestar"
+      },
+      "mediosDePago": {
+        "nfc": false,
+        "qr": true,
+        "contactLess": false,
+        "usaMasInfo": true
+      },
+      "condiciones": {
+        "haberes": false,
+        "proximamente": false,
+        "onTop": false,
+        "oneShot": false,
+        "productoSeleccionado": false,
+        "tiendaFisica": true,
+        "tiendaOnline": false,
+        "flagMillas": false,
+        "autogestivas": false,
+        "crossBorder": false,
+        "baseCerrada": false
+      },
+      "favorito": false,
+      "notificacion": false
+    },
+    "170216": {
+      "id": 170216,
+      "uriCatalogo": "/catalogo?idCategoria=3",
+      "marca": {
+        "id": 3475,
+        "nombre": "Fiter",
+        "tipoPromocion": "Marca",
+        "categoria": {
+          "id": 3,
+          "descripcion": "Salud y Bienestar",
+          "imagen": "Imagen categoria salud y bienestar.png",
+          "emoji": "heartHand"
+        },
+        "imagen": "fiter_180.png",
+        "urlTiendaOnline": null
+      },
+      "categoria": null,
+      "modeloAtencion": {
+        "nombre": "Eminent",
+        "exclusivo": true
+      },
+      "tarjetas": {
+        "debito": [
+          "Vdebito80x80azul.png"
+        ],
+        "credito": [
+          "TarjetaVisa.png",
+          "TarjetaMasterCard.png",
+          "TarjetaAmericanExpress.png",
+          "Visa_Black.png",
+          "Master_Black.png",
+          "Amex_Black.png",
+          "Visaelite.png",
+          "Masterelite.png"
+        ]
+      },
+      "tipoPromocion": "Marca",
+      "financiero": {
+        "monedaConsumo": "Pesos",
+        "porcentajeAhorro": 15,
+        "topeReintegro": 0,
+        "tipoTope": "Sin Tope",
+        "cfteaIndividuo": 0,
+        "cfteaComercio": 0,
+        "cuotasSinInteres": {
+          "desde": 2,
+          "hasta": 12
+        },
+        "cuotasVariables": [],
+        "compra": {
+          "minimo": null,
+          "maximo": null
+        }
+      },
+      "vigencia": {
+        "fechaDesde": "01/07/2026",
+        "fechaHasta": "31/12/2026",
+        "diasAplicacion": [
+          "Lu",
+          "Ma",
+          "Mi",
+          "Ju",
+          "Vi",
+          "Sa",
+          "Do"
+        ],
+        "periodicidad": null,
+        "franjaHoraria": null
+      },
+      "leyendas": {
+        "compra": "Todos los días en los comercios adheridos.",
+        "paga": "Pagando con MODO desde la App Galicia, eligiendo tus <b>Tarjetas Éminent</b>.",
+        "ahorro": "15% de ahorro y hasta 12 cuotas sin interés",
+        "consumida": "Aprovechaste las cuotas sin interés y vas a encontrar el reintegro en tu caja de ahorro.",
+        "legales": "CARTERA DE CONSUMO. Promoción del 15% de ahorro y hasta 12 cuotas sin interés, en compras realizadas en el País, para Clientes Éminent. Sin tope de reintegro. Válida para todos los días  comprendidos entre el 01/07/2026 y el 31/12/2026, para compras realizadas con Tarjeta Galicia Débito, Tarjeta Visa, Tarjeta Mastercard y Tarjeta American Express escaneando el QR de MODO desde la app Galicia y/o MODO. No aplica para pagos con dinero en cuenta y/o transferencia. Promoción valida únicamente en los comercios adheridos. El importe ahorrado se acreditará dentro de los 10 días hábiles posteriores a la compra en la caja de ahorro común. Para acceder a la promoción, el participante deberá tener abierta una caja de ahorro común en el Banco, en donde se acreditará el monto del reintegro. Si el cliente tuviera más de una cuenta, el crédito se realizará en cualquiera de ellas a elección del Banco. Dicha promoción no es acumulable con otras promociones vigentes. Ejemplo: En una compra de $1000 y se paga en 12 cuotas: el importe del ahorro es de $150 y el valor de las cuotas será de $83.33. No aplica para compras realizadas con tarjetas de Credito Visa Business, Visa Rural y Tarjetas de Débito emitidas a por Anses para Asignación Universal por hijo ni Progresar. La promoción no aplica a pagos a través de billeteras virtuales (excepto Modo), mPos y/o plataformas de pago online. MODO es marca registrada por Play Digital S.A., CUIT 30-71682943-6, con domicilio en Av. del Libertador 7208, Torre I, Piso 3, CABA (“PDSA”) y es un Proveedor de Servicios Tecnológicos de Banco de Galicia y Buenos Aires S.A.U. Sólo podrán participar de la promoción aquellos clientes que al momento de comprar se encuentren al día con sus productos. Banco Galicia solo es el medio de pago para la adquisición del producto/servicio. Si el cliente estuviere adherido al beneficio de reintegro en dólares, se aplicarán dichas condiciones, disponibles aquí: App Galicia u Online Banking> Beneficios> Mas> Beneficios en dólares. El Banco podrá limitar o excluir el acceso a promociones y beneficios vigentes o futuros en caso de incumplimiento de los términos y condiciones de los productos y/o promociones, o conductas abusivas o contrarias a su finalidad. En caso de anulación, devolución o reversión de la transacción que originó el beneficio, el Banco podrá revocar el reintegro y debitar el importe correspondiente de la cuenta acreditada, la tarjeta de crédito o compensarlo con otros saldos o beneficios futuros. Ofrecido por Banco de Galicia y Buenos Aires S.A.U. CUIT: 30-50000173-5, Tte. J.D. Perón 430 (C1038AAI), CABA, Argentina. Tasa Nominal Anual “TNA”: 0,00%, Tasa Efectiva Anual “TEA”: 0,00%, Costo Financiero Total Efectivo Anual “CFTEA”: 0,00%.“CFTEA”+IVA: 0,00%. ",
+        "tope": "Sin tope de reintegro.",
+        "comunicacionRubro": "",
+        "vigencia": "Desde el 01/07/26 hasta el 31/12/26.",
+        "subtitulo": "Salud y Bienestar"
+      },
+      "mediosDePago": {
+        "nfc": false,
+        "qr": true,
+        "contactLess": false,
+        "usaMasInfo": true
+      },
+      "condiciones": {
+        "haberes": false,
+        "proximamente": false,
+        "onTop": false,
+        "oneShot": false,
+        "productoSeleccionado": false,
+        "tiendaFisica": true,
+        "tiendaOnline": false,
+        "flagMillas": false,
+        "autogestivas": false,
+        "crossBorder": false,
+        "baseCerrada": false
+      },
+      "favorito": false,
+      "notificacion": false
+    },
+    "150672": {
+      "id": 150672,
+      "uriCatalogo": "/catalogo?idCategoria=6",
+      "marca": {
+        "id": 122059,
+        "nombre": "Teatro Colón: El Cascanueces",
+        "tipoPromocion": "Marca",
+        "categoria": {
+          "id": 6,
+          "descripcion": "Entretenimiento",
+          "imagen": "Imagen categoria entretenimiento.png",
+          "emoji": "emojiHappy"
+        },
+        "imagen": "cascanueces.png",
+        "urlTiendaOnline": "https://teatrocolon.org.ar/"
+      },
+      "categoria": null,
+      "modeloAtencion": {
+        "nombre": "Masivo",
+        "exclusivo": false
+      },
+      "tarjetas": {
+        "debito": [],
+        "credito": [
+          "TarjetaVisa.png",
+          "TarjetaMasterCard.png",
+          "Visa_Black.png",
+          "Master_Black.png",
+          "Visaelite.png",
+          "Masterelite.png"
+        ]
+      },
+      "tipoPromocion": "Marca",
+      "financiero": {
+        "monedaConsumo": "Pesos",
+        "porcentajeAhorro": 0,
+        "topeReintegro": 0,
+        "tipoTope": "Sin tope",
+        "cfteaIndividuo": 0,
+        "cfteaComercio": 0,
+        "cuotasSinInteres": {
+          "desde": 2,
+          "hasta": 6
+        },
+        "cuotasVariables": [],
+        "compra": {
+          "minimo": null,
+          "maximo": null
+        }
+      },
+      "vigencia": {
+        "fechaDesde": "18/02/2026",
+        "fechaHasta": "27/12/2026",
+        "diasAplicacion": [
+          "Lu",
+          "Ma",
+          "Mi",
+          "Ju",
+          "Vi",
+          "Sa",
+          "Do"
+        ],
+        "periodicidad": null,
+        "franjaHoraria": null
+      },
+      "leyendas": {
+        "compra": "Todos los días en los comercios adheridos.",
+        "paga": "Promoción válida con tus <b>Tarjetas Galicia</b>.",
+        "ahorro": "Hasta 6 cuotas sin interés",
+        "consumida": "Aprovechaste las cuotas sin interés.",
+        "legales": "CARTERA DE CONSUMO.  Promoción de hasta 6 cuotas sin interés en el precio de contado, para compras realizadas en el País. Válida desde el 18/02/2026 hasta el 27/12/2026 o hasta agotar stock, lo que suceda primero. Promoción válida únicamente para compras en https://teatrocolon.org.ar/ realizadas con Tarjetas de Crédito Galicia. Promoción valida únicamente en los comercios adheridos. Dicha promoción no es acumulable con otras promociones vigentes. Ejemplo: Una compra de $1000 y se paga en 6 cuotas: el valor de cada cuota será de $166.67. No aplica para compras con tarjeta de Débito. La promoción no aplica a pagos a través de billeteras virtuales, mPos y/o plataformas de pago online. Sólo podrán participar de la promoción aquellos clientes que al momento de comprar se encuentren al día con sus productos. Banco Galicia solo es el medio de pago para la adquisición del producto/servicio. Por Banco de Galicia y Buenos Aires S.A.U. CUIT: 30-50000173-5, Tte. J.D. Perón 407 (C1038AAI), Buenos Aires, Argentina. Para más información y condiciones o limitaciones aplicables consulte en galicia.ar. Tasa Nominal Anual “TNA”: 0,00%, Tasa Efectiva Anual “TEA”: 0,00%, Costo Financiero Total Efectivo Anual “CFTEA”: 0,00%. “CFTEA” +IVA: 0,00%.",
+        "tope": "Sin tope de reintegro.",
+        "comunicacionRubro": "",
+        "vigencia": "Desde el 18/02/26 hasta el 27/12/26.",
+        "subtitulo": "Entretenimiento"
+      },
+      "mediosDePago": {
+        "nfc": false,
+        "qr": false,
+        "contactLess": false,
+        "usaMasInfo": false
+      },
+      "condiciones": {
+        "haberes": false,
+        "proximamente": false,
+        "onTop": false,
+        "oneShot": false,
+        "productoSeleccionado": false,
+        "tiendaFisica": true,
+        "tiendaOnline": true,
+        "flagMillas": false,
+        "autogestivas": false,
+        "crossBorder": false,
+        "baseCerrada": false
+      },
+      "favorito": false,
+      "notificacion": false
+    }
+  }
+}
