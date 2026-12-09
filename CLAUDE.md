@@ -459,6 +459,12 @@ de Galicia más larga que el timeout terminaba con 2 o 3 scrapes completos simul
 banco (issue #39 del repo Laravel). Cubre las 15 fuentes de promos y las 6 de sucursales. La clave es
 `{kind}:{source}`; se libera al terminar, bien o mal (una falla no se comparte con el pedido siguiente).
 Es memoria del proceso: alcanza porque el servicio corre en **un** proceso Node (`index.js`, sin cluster).
+**Edad máxima** (`PULL_SINGLE_FLIGHT_MAX_AGE_SECONDS`, default **900 s**; vacío, no numérico o ≤ 0 cae al
+default): una corrida colgada no traba la fuente hasta reiniciar el proceso. Pasado ese tiempo desde que
+arrancó, el pedido siguiente arranca otra (con un `console.warn`); la vieja sigue suelta y, si termina tarde,
+no libera la clave de la nueva. El valor tiene que quedar holgado sobre la corrida legítima más larga (Galicia,
+~6 min) y sobre el ciclo de un intento de Laravel (`GaliciaService::clientTimeout()` 480 s, job 570 s): bajarlo
+de ahí vuelve a permitir corridas en paralelo en el caso normal. Un test lo fija.
 Tests: `scraper-tests/data-routes-single-flight.test.js` (en `npm run test:promo-sources-unit`).
 
 ### Scrapers de Dia y Vea (promociones + sucursales)

@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createSingleFlight } from '../utils/singleFlight.js';
+import { createSingleFlight, maxAgeMsFromEnv } from '../utils/singleFlight.js';
 import { PROMOTION_SOURCES, STORE_SOURCES, runSource } from '../routes/dataRoutes.js';
 
 function deferred() {
@@ -196,4 +196,125 @@ test('por HTTP: el reintento que llega con la corrida en curso no arranca otro s
     server.close();
     process.env = savedEnv;
   }
+});
+
+// --- Edad máxima: una corrida colgada no traba la fuente para siempre ---
+
+function relojFalso(inicio = 1_000_000) {
+  let t = inicio;
+  return { now: () => t, avanzar: (ms) => { t += ms; } };
+}
+
+test('dentro de la edad máxima, el pedido se suma a la corrida en curso', async () => {
+  const reloj = relojFalso();
+  const flight = createSingleFlight({ maxAgeMs: 900_000, now: reloj.now });
+  const gate = deferred();
+  let calls = 0;
+  const fn = () => { calls += 1; return gate.promise; };
+
+  const a = flight.run('promotions:galicia', fn);
+  reloj.avanzar(899_999);
+  const b = flight.run('promotions:galicia', fn);
+  assert.equal(flight.isRunning('promotions:galicia'), true);
+
+  gate.resolve('ok');
+  assert.equal(await a, 'ok');
+  assert.equal(await b, 'ok');
+  assert.equal(calls, 1);
+});
+
+test('pasada la edad máxima, el pedido siguiente arranca una corrida nueva', async () => {
+  const reloj = relojFalso();
+  const avisos = [];
+  const flight = createSingleFlight({
+    maxAgeMs: 900_000,
+    now: reloj.now,
+    onStale: (key, edad) => avisos.push([key, edad]),
+  });
+  const colgada = deferred();
+  const nueva = deferred();
+  let calls = 0;
+
+  const vieja = flight.run('k', () => { calls += 1; return colgada.promise; });
+  reloj.avanzar(900_000);
+  assert.equal(flight.isRunning('k'), false, 'vencida no cuenta como en curso');
+
+  const segunda = flight.run('k', () => { calls += 1; return nueva.promise; });
+  await new Promise((r) => setImmediate(r)); // el arranque va diferido a un microtask
+  assert.equal(calls, 2);
+  assert.notStrictEqual(segunda, vieja);
+  assert.deepEqual(avisos, [['k', 900_000]]);
+
+  // Un tercer pedido se suma a la nueva, no a la colgada.
+  reloj.avanzar(1_000);
+  const tercera = flight.run('k', () => { calls += 1; return 'no debería correr'; });
+  assert.strictEqual(tercera, segunda);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(calls, 2);
+
+  nueva.resolve('nueva');
+  assert.equal(await tercera, 'nueva');
+  colgada.resolve('vieja');
+  assert.equal(await vieja, 'vieja');
+});
+
+test('la corrida vieja que termina tarde no libera la clave de la nueva', async () => {
+  const reloj = relojFalso();
+  const flight = createSingleFlight({ maxAgeMs: 900_000, now: reloj.now });
+  const colgada = deferred();
+  const nueva = deferred();
+  let calls = 0;
+
+  const vieja = flight.run('k', () => { calls += 1; return colgada.promise; });
+  reloj.avanzar(901_000);
+  const segunda = flight.run('k', () => { calls += 1; return nueva.promise; });
+
+  // La vieja termina (mal) mientras la nueva sigue.
+  colgada.reject(new Error('timeout de la vieja'));
+  await assert.rejects(vieja, /timeout de la vieja/);
+
+  assert.equal(flight.isRunning('k'), true, 'la nueva sigue registrada');
+  const sumado = flight.run('k', () => { calls += 1; return 'no'; });
+  assert.strictEqual(sumado, segunda);
+  assert.equal(calls, 2);
+
+  nueva.resolve('nueva');
+  assert.equal(await segunda, 'nueva');
+  assert.equal(flight.isRunning('k'), false, 'la nueva sí libera su clave al terminar');
+});
+
+test('sin edad máxima la entrada no vence (compatibilidad)', async () => {
+  const reloj = relojFalso();
+  const flight = createSingleFlight({ now: reloj.now });
+  const gate = deferred();
+  let calls = 0;
+  const fn = () => { calls += 1; return gate.promise; };
+
+  const a = flight.run('k', fn);
+  reloj.avanzar(10 * 24 * 3600 * 1000);
+  const b = flight.run('k', fn);
+  assert.strictEqual(a, b);
+  gate.resolve('x');
+  await a;
+  assert.equal(calls, 1);
+});
+
+test('la edad máxima se lee de la variable de entorno, con default ante valores inválidos', () => {
+  assert.equal(maxAgeMsFromEnv(undefined, 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('', 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('  ', 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('abc', 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('0', 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('-5', 900), 900_000);
+  assert.equal(maxAgeMsFromEnv('1200', 900), 1_200_000);
+});
+
+test('el default queda por encima de la corrida de Galicia y del ciclo de un intento de Laravel', async () => {
+  const { SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS } = await import('../routes/dataRoutes.js');
+  const GALICIA_CORRIDA_S = 6 * 60; // medida, ~6 min
+  const LARAVEL_CLIENT_TIMEOUT_S = 480; // GaliciaService::clientTimeout()
+  const LARAVEL_JOB_TIMEOUT_S = 570; // PullProviderPromotions::$timeout
+  assert.ok(SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS >= 2 * GALICIA_CORRIDA_S);
+  assert.ok(SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS > LARAVEL_CLIENT_TIMEOUT_S);
+  assert.ok(SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS > LARAVEL_JOB_TIMEOUT_S);
 });
