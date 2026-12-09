@@ -11,6 +11,7 @@
 import { Router } from 'express';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { cacheMiddleware } from '../middlewares/cacheMiddleware.js';
+import { createSingleFlight, maxAgeMsFromEnv } from '../utils/singleFlight.js';
 
 import { getMercadoPagoPromotions } from '../scrapers/promos/mercadopago.js';
 import { getPatagoniaPromotions } from '../scrapers/promos/patagonia.js';
@@ -60,6 +61,33 @@ export const PROMOTION_SOURCES = {
   cuentadni: getCuentaDniPromotions,
 };
 
+// Una sola corrida en curso por fuente. El cache guarda la respuesta recién cuando la
+// corrida termina: mientras tanto cada request era un miss y arrancaba otro scrape
+// completo. Laravel corta el request a su timeout y el job reintenta a los 60/120/300 s,
+// así que una corrida más larga que el timeout terminaba con varios scrapes simultáneos
+// contra la misma fuente (Galicia, issue #39). El request que llega mientras la corrida
+// sigue se suma a ella y recibe el mismo resultado.
+//
+// Edad máxima (PULL_SINGLE_FLIGHT_MAX_AGE_SECONDS, default 900 s = 15 min): una corrida
+// colgada no traba la fuente hasta reiniciar el proceso; pasado ese tiempo el pedido
+// siguiente arranca otra. Tiene que quedar holgada por encima de la corrida legítima más
+// larga (Galicia, ~6 min) y del ciclo de un intento de Laravel (clientTimeout de Galicia
+// 480 s, job 570 s): si no, se vuelven a permitir corridas en paralelo en el caso normal.
+export const SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS = 900;
+const inFlight = createSingleFlight({
+  maxAgeMs: maxAgeMsFromEnv(process.env.PULL_SINGLE_FLIGHT_MAX_AGE_SECONDS, SINGLE_FLIGHT_DEFAULT_MAX_AGE_SECONDS),
+  onStale: (key, ageMs) =>
+    console.warn(`⚠️ [single-flight] ${key}: la corrida en curso lleva ${Math.round(ageMs / 1000)} s; se arranca otra`),
+});
+
+/**
+ * Corre el scraper de una fuente, o se suma a la corrida que ya está en curso.
+ * @param {'promotions'|'stores'} kind
+ */
+export function runSource(kind, source, scraperFn) {
+  return inFlight.run(`${kind}:${source}`, scraperFn);
+}
+
 export const STORE_SOURCES = {
   jumbo: getJumboStores,
   coto: getCotoStores,
@@ -91,7 +119,7 @@ router.get(
     }
 
     try {
-      const result = await scraperFn();
+      const result = await runSource('promotions', source, scraperFn);
       // Un scraper que falla devuelve { success: false }. Con 200 el middleware lo
       // cacheaba 6 h y Laravel lo leía como "0 promos": 502 no se cachea y hace fallar el pull.
       if (result?.success === false) {
@@ -131,7 +159,7 @@ router.get(
     }
 
     try {
-      const result = await scraperFn();
+      const result = await runSource('stores', source, scraperFn);
       res.json(result);
     } catch (error) {
       console.error(`Error scraping stores for "${source}":`, error);

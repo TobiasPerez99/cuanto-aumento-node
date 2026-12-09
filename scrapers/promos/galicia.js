@@ -4,9 +4,15 @@
  * La página www.galicia.ar/personas/buscador-de-promociones es un iframe a
  * beneficios.galicia.ar (Next.js), que lee un BFF JSON público, sin token:
  *   - GET {BFF}/personalizacion/v1/promociones/catalogo?page=&pageSize=  (listado)
- *   - GET {BFF}/catalogo/v1/promociones/idPromocion/{id}                  (detalle)
+ *   - GET {BFF}/personalizacion/v1/promociones/idPromocion/{id}           (detalle)
  * El detalle trae %, cuotas, tope con periodicidad, compra mínima, días, tarjetas,
- * segmento y legales; el listado sólo sirve para saber qué ids hay. Relevamiento
+ * segmento y legales; el listado sólo sirve para saber qué ids hay.
+ *
+ * Desde ~2026-10-31 (issue #39 del repo Laravel) el detalle vive bajo
+ * /personalizacion (el viejo /catalogo/v1/... da 403 del WAF), viene con otra forma
+ * (`financiero`, `vigencia`, `leyendas`, `tarjetas`, `condiciones`) y toda respuesta
+ * trae `errors: []`. `adaptDetail()` lo lleva a los campos de antes, así el agrupado y
+ * la salida no cambian. Relevamiento
  * completo: docs/superpowers/research/2026-09-23-fuentes-de-promos/galicia.md.
  *
  * Galicia publica UN id por segmento (Masivo 20%, Eminent 25% de la misma promo):
@@ -26,7 +32,7 @@ import { createHash } from 'node:crypto';
 const SOURCE = 'galicia';
 const BFF = 'https://loyalty.bff.bancogalicia.com.ar/api/portal';
 const LIST_URL = `${BFF}/personalizacion/v1/promociones/catalogo`;
-const detailUrl = (id) => `${BFF}/catalogo/v1/promociones/idPromocion/${id}`;
+export const detailUrl = (id) => `${BFF}/personalizacion/v1/promociones/idPromocion/${id}`;
 const IMAGE_BASE =
   'https://www.galicia.ar/content/dam/galicia/banco-galicia/personas/promociones/catalogo-de-beneficios/';
 
@@ -100,13 +106,17 @@ function segmentKey(detail) {
 
 /** Lo que tienen que compartir dos detalles para ser niveles de la misma promo. */
 export function groupKey(detail) {
+  // Las tarjetas entran sólo con la forma vieja: en la nueva cada segmento lista las suyas
+  // (el Eminent suma las Black) y separarían los niveles de una misma promo. Dos promos del
+  // mismo segmento que sólo difieren en tarjetas no se fusionan igual (groupDetails).
+  const cards = detail.__v2 ? '' : cardsOf(detail).map((c) => c.card).join('|');
   const merchant = detail.marca?.id != null ? `m${detail.marca.id}` : `c${detail.categoria?.id ?? 'x'}`;
   return [
     merchant,
     detail.fechaDesde ?? '',
     detail.fechaHasta ?? '',
     normalizeDays(detail.diasAplicacion),
-    cardsOf(detail).map((c) => c.card).join('|'),
+    cards,
     detail.flagQR ? 'qr' : '',
     detail.flagNFC ? 'nfc' : '',
     benefitKind(detail),
@@ -190,6 +200,55 @@ export function normalizeGaliciaGroup({ key, members }, listById = new Map()) {
   };
 }
 
+/** "TarjetaVisa.png" → "TarjetaVisa": el detalle nuevo nombra las tarjetas por su imagen. */
+function cardFromImage(image, type) {
+  return { tarjeta: String(image ?? '').replace(/\.[a-z]+$/i, '').trim(), tipoTarjeta: type };
+}
+
+/**
+ * Lleva un detalle con la forma nueva del BFF a los campos que usaba la vieja. Un detalle
+ * que ya tiene la forma vieja (sin `financiero`) vuelve tal cual.
+ */
+export function adaptDetail(detail) {
+  if (!detail || typeof detail !== 'object' || !detail.financiero) return detail;
+  const f = detail.financiero ?? {};
+  const v = detail.vigencia ?? {};
+  const l = detail.leyendas ?? {};
+  const c = detail.condiciones ?? {};
+  const m = detail.mediosDePago ?? {};
+  const t = detail.tarjetas ?? {};
+  const days = Array.isArray(v.diasAplicacion) ? v.diasAplicacion.join(';') : v.diasAplicacion;
+  return {
+    __v2: true,
+    id: detail.id,
+    marca: detail.marca ?? null,
+    categoria: detail.categoria ?? null,
+    modeloAtencion: detail.modeloAtencion ?? null,
+    porcentajeAhorro: f.porcentajeAhorro ?? null,
+    cuotaSinInteresDesde: f.cuotasSinInteres?.desde ?? null,
+    cuotaSinInteresHasta: f.cuotasSinInteres?.hasta ?? null,
+    topeReintegro: f.topeReintegro ?? null,
+    tipoTope: f.tipoTope ?? null,
+    minimoCompra: f.compra?.minimo ?? null,
+    periodicidad: v.periodicidad ?? null,
+    fechaDesde: v.fechaDesde ?? null,
+    fechaHasta: v.fechaHasta ?? null,
+    diasAplicacion: days ?? null,
+    leyendaTope: l.tope ?? null,
+    legales: l.legales ?? null,
+    descripcionAdicional: l.paga ? l.paga.replace(/<[^>]+>/g, '').trim() : null,
+    haberes: Boolean(c.haberes),
+    tiendaOnline: Boolean(c.tiendaOnline),
+    tiendaFisica: Boolean(c.tiendaFisica),
+    flagQR: Boolean(m.qr),
+    flagNFC: Boolean(m.nfc || m.contactLess),
+    mediosDePago: [
+      ...(t.debito ?? []).map((i) => cardFromImage(i, 'Debito')),
+      ...(t.credito ?? []).map((i) => cardFromImage(i, 'Credito')),
+    ].filter((x) => x.tarjeta),
+  };
+}
+
 /** Valida la respuesta del BFF y devuelve `data`. */
 export function parseBffResponse({ status, body, contentType }, url) {
   if (status === 403) {
@@ -207,7 +266,9 @@ export function parseBffResponse({ status, body, contentType }, url) {
   } catch {
     throw new GaliciaBlockedError(`Galicia devolvió algo que no es JSON en ${url} (${contentType || 'sin content-type'})`);
   }
-  if (json?.errors) {
+  // Desde ~2026-10-31 toda respuesta trae `errors: []`: sólo una lista con algo es error.
+  const errors = json?.errors;
+  if (errors && (!Array.isArray(errors) || errors.length > 0)) {
     throw new Error(`Galicia devolvió errores en ${url}: ${JSON.stringify(json.errors).slice(0, 300)}`);
   }
   return json?.data;
@@ -257,7 +318,7 @@ async function fetchCatalog(get, retryDelaysMs) {
 
 async function fetchDetail(get, id, retryDelaysMs) {
   const url = detailUrl(id);
-  return withRetries(async () => parseBffResponse(await get(url), url), retryDelaysMs);
+  return withRetries(async () => adaptDetail(parseBffResponse(await get(url), url)), retryDelaysMs);
 }
 
 async function fetchDetails(get, ids, concurrency, retryDelaysMs) {
@@ -295,7 +356,7 @@ async function retryFailedDetails(get, failedIds, delayMs) {
     await sleep(delayMs);
     const url = detailUrl(id);
     try {
-      const detail = parseBffResponse(await get(url), url);
+      const detail = adaptDetail(parseBffResponse(await get(url), url));
       if (detail?.id != null) recovered.push(detail);
       else stillFailed.push(id);
     } catch (error) {
