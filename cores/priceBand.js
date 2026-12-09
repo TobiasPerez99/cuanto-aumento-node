@@ -32,6 +32,17 @@ export const BANDA_SUCURSAL = 0.4;
  */
 export const TECHO_ONLINE = 1 / BANDA_SUCURSAL;
 
+/**
+ * Cuántas OTRAS sucursales con precio hacen falta para juzgar la fila de la tienda online.
+ *
+ * Con una o dos, la mediana de las otras es una fila suelta (o el promedio de dos) y no hay
+ * mayoría que diga cuál de las dos puntas es la basura: con 200 a $6.350 y 017 a $53,76 la banda
+ * descartaba la tienda online y publicaba los $53,76. Con menos de este mínimo se publica la
+ * tienda online sin juzgarla (decisión de producto). Queda sin cubrir un precio online absurdo
+ * con menos de tres sucursales más.
+ */
+export const MIN_OTRAS_SUCURSALES = 3;
+
 export function median(values) {
   const numbers = values.map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
 
@@ -72,8 +83,9 @@ const tienePrecio = (r) => r != null && r.price != null && Number.isFinite(Numbe
  *   siempre.
  * - Con tienda online: su fila, si tiene precio y está dentro de la banda (piso `BANDA_SUCURSAL`,
  *   techo `TECHO_ONLINE`) respecto de la mediana de las OTRAS sucursales: con la online adentro,
- *   en una cadena de dos filas la mediana es su promedio y un ×10 quedaría en ×1,8. Sin otras
- *   sucursales con precio no hay contra qué juzgarla y define el precio. El mínimo publicaba una sola sucursal con la lista congelada (Flores de Coto,
+ *   en una cadena de dos filas la mediana es su promedio y un ×10 quedaría en ×1,8. Con menos de
+ *   `MIN_OTRAS_SUCURSALES` otras sucursales (las con stock, si hay alguna) no hay mayoría contra
+ *   la que juzgarla y define el precio. El mínimo publicaba una sola sucursal con la lista congelada (Flores de Coto,
  *   ~20% por debajo de las otras 31 en más de la mitad del catálogo); la tienda online es el
  *   precio comparable con las demás cadenas, que también se leen de su tienda online.
  * - Con tienda online pero sin su fila (o fuera de banda): la mediana entre las demás
@@ -108,7 +120,7 @@ export function headlineRow(rows, isOnlineRow = null) {
   const online = priced.find((r) => isOnlineRow(r));
   const others = source.filter((r) => r !== online);
   if (online) {
-    if (others.length === 0) {
+    if (others.length < MIN_OTRAS_SUCURSALES) {
       return online;
     }
 

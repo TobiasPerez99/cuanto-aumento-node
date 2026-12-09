@@ -6,7 +6,7 @@
 // rollup se pisarían el precio todos los días.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { headlineRow, storeRowsWithinBand } from '../cores/priceBand.js';
+import { headlineRow, storeRowsWithinBand, MIN_OTRAS_SUCURSALES } from '../cores/priceBand.js';
 
 const fila = (code, price, isAvailable = true) => ({ code, price, listPrice: price, isAvailable });
 const online = (row) => row.code === '200';
@@ -52,10 +52,27 @@ test('la tienda online por encima de la mediana pero dentro del techo sigue defi
   assert.equal(headlineRow(filas, online).code, '200');
 });
 
-test('el techo se mide contra las otras sucursales, sin la tienda online', () => {
-  // Con la online adentro, la mediana de dos filas es su promedio y el ×10 quedaría en ×1,8.
-  assert.equal(headlineRow([fila('200', 38599.9), fila('017', 3859.99)], online).code, '017');
+test('el mínimo de otras sucursales es 3', () => {
+  assert.equal(MIN_OTRAS_SUCURSALES, 3);
+});
+
+test('con menos de tres sucursales más no hay mayoría: se publica la tienda online', () => {
+  // Con una sola sucursal más, la basura baja de esa fila le ganaba a la tienda online.
+  assert.equal(headlineRow([fila('200', 6350), fila('017', 53.76)], online).code, '200');
+  assert.equal(headlineRow([fila('200', 3000), fila('017', 8000)], online).code, '200');
   assert.equal(headlineRow([fila('200', 6350), fila('017', null)], online).code, '200');
+  // Lo que queda sin cubrir (documentado): un precio online absurdo con una o dos sucursales más.
+  assert.equal(headlineRow([fila('200', 38599.9), fila('017', 3859.99), fila('018', 3859.99)], online).code, '200');
+});
+
+test('con tres sucursales más se juzga la tienda online contra la mediana de las otras', () => {
+  const filas = [fila('200', 38599.9), fila('017', 3859.99), fila('018', 3859.99), fila('019', 3709.99)];
+  assert.equal(headlineRow(filas, online).code, '017');
+});
+
+test('el mínimo de sucursales cuenta sólo las otras con stock si hay alguna', () => {
+  const filas = [fila('200', 38599.9), fila('017', 3859.99), fila('018', 3859.99), fila('019', 3709.99, false)];
+  assert.equal(headlineRow(filas, online).code, '200');
 });
 
 test('la tienda online sin stock igual define el precio si las demás tienen', () => {
