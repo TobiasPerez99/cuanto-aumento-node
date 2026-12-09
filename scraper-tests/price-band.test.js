@@ -41,6 +41,23 @@ test('la tienda online con un precio fuera de banda no define el precio', () => 
   assert.equal(headlineRow(filas, online).price, 3859.99);
 });
 
+test('la tienda online muy por encima de la mediana no define el precio', () => {
+  // Issue ahorrapp#70: un error de unidad (×10) en la única fila online no puede ser el precio.
+  const filas = [fila('200', 38599.9), fila('017', 3859.99), fila('018', 3859.99), fila('019', 3709.99)];
+  assert.equal(headlineRow(filas, online).price, 3859.99);
+});
+
+test('la tienda online por encima de la mediana pero dentro del techo sigue definiendo el precio', () => {
+  const filas = [fila('200', 7500), fila('060', 4600), fila('017', 6350), fila('018', 6400)];
+  assert.equal(headlineRow(filas, online).code, '200');
+});
+
+test('el techo se mide contra las otras sucursales, sin la tienda online', () => {
+  // Con la online adentro, la mediana de dos filas es su promedio y el ×10 quedaría en ×1,8.
+  assert.equal(headlineRow([fila('200', 38599.9), fila('017', 3859.99)], online).code, '017');
+  assert.equal(headlineRow([fila('200', 6350), fila('017', null)], online).code, '200');
+});
+
 test('la tienda online sin stock igual define el precio si las demás tienen', () => {
   const filas = [fila('200', 6350, false), fila('060', 4600), fila('017', 6300)];
   assert.equal(headlineRow(filas, online).code, '200');

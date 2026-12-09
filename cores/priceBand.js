@@ -24,6 +24,14 @@
  */
 export const BANDA_SUCURSAL = 0.4;
 
+/**
+ * Techo para la fila de la tienda online, como múltiplo de la mediana de las demás sucursales
+ * (ahorrapp#70). Es el simétrico del piso (1 / 0,4 = 2,5×) y se deriva de él para que no se
+ * puedan desalinear. Con el mínimo, una fila alta con basura nunca llegaba al precio publicado;
+ * con la tienda online como fuente, un error de unidad (×10) sí.
+ */
+export const TECHO_ONLINE = 1 / BANDA_SUCURSAL;
+
 export function median(values) {
   const numbers = values.map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
 
@@ -62,12 +70,14 @@ const tienePrecio = (r) => r != null && r.price != null && Number.isFinite(Numbe
  *
  * - Sin tienda online configurada (`isOnlineRow` null): el mínimo dentro de la banda, como
  *   siempre.
- * - Con tienda online: su fila, si tiene precio y está dentro de la banda respecto de la
- *   mediana. El mínimo publicaba una sola sucursal con la lista congelada (Flores de Coto,
+ * - Con tienda online: su fila, si tiene precio y está dentro de la banda (piso `BANDA_SUCURSAL`,
+ *   techo `TECHO_ONLINE`) respecto de la mediana de las OTRAS sucursales: con la online adentro,
+ *   en una cadena de dos filas la mediana es su promedio y un ×10 quedaría en ×1,8. Sin otras
+ *   sucursales con precio no hay contra qué juzgarla y define el precio. El mínimo publicaba una sola sucursal con la lista congelada (Flores de Coto,
  *   ~20% por debajo de las otras 31 en más de la mitad del catálogo); la tienda online es el
  *   precio comparable con las demás cadenas, que también se leen de su tienda online.
- * - Con tienda online pero sin su fila (o fuera de banda): la mediana entre las sucursales
- *   dentro de la banda. Con
+ * - Con tienda online pero sin su fila (o fuera de banda): la mediana entre las demás
+ *   sucursales dentro de la banda. Con
  *   cantidad par, la inferior: un promedio fabricaría un precio que ninguna sucursal cobra y
  *   rompería el par price/listPrice de la fila.
  *
@@ -95,13 +105,22 @@ export function headlineRow(rows, isOnlineRow = null) {
     return candidates.reduce((min, r) => (Number(r.price) < Number(min.price) ? r : min), candidates[0]);
   }
 
-  const med = median(source.map((r) => r.price));
   const online = priced.find((r) => isOnlineRow(r));
-  if (online && Number(online.price) >= med * BANDA_SUCURSAL) {
-    return online;
+  const others = source.filter((r) => r !== online);
+  if (online) {
+    if (others.length === 0) {
+      return online;
+    }
+
+    const med = median(others.map((r) => r.price));
+    const price = Number(online.price);
+    if (price >= med * BANDA_SUCURSAL && price <= med * TECHO_ONLINE) {
+      return online;
+    }
   }
 
-  // La mediana de respaldo también se toma dentro de la banda (BUG-073).
-  const sorted = [...storeRowsWithinBand(source)].sort((a, b) => Number(a.price) - Number(b.price));
+  // La mediana de respaldo también se toma dentro de la banda (BUG-073), y sin la fila online
+  // que se acaba de descartar: con pocas sucursales la arrastraría.
+  const sorted = [...storeRowsWithinBand(others)].sort((a, b) => Number(a.price) - Number(b.price));
   return sorted[Math.floor((sorted.length - 1) / 2)];
 }

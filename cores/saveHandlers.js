@@ -212,7 +212,7 @@ async function ensureStore(merchantId, code) {
  * o null si no tiene una configurada. Es la sucursal cuyo precio se publica (issue #38); se
  * configura desde el backoffice de Laravel, así que se relee cada 10 minutos en vez de
  * quedar fija hasta reiniciar el proceso. Con más de una, gana la de menor id (igual que
- * `MerchantStore::onlineStoreIdFor()` en Laravel).
+ * `MerchantStore::onlineStoreIdsByMerchant()` en Laravel).
  */
 const ONLINE_STORE_TTL_MS = 10 * 60 * 1000;
 const onlineStoreCache = new Map();
