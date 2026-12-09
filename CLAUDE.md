@@ -313,6 +313,14 @@ Cuenta DNI: 20/20. Un scraper nuevo usa esto, no un parser propio.
   qué ids hay) y `GET {BFF}/catalogo/v1/promociones/idPromocion/{id}` (detalle: %, cuotas, tope
   con periodicidad, compra mínima, días, tarjetas, segmento y legales). `BFF =
   https://loyalty.bff.bancogalicia.com.ar/api/portal`.
+- ⚠️ **El BFF cambió hacia el 31/10/2026** (issue #39 del repo Laravel; el pull falló todos los días
+  hasta el 08/12): toda respuesta trae `errors: []` (vacío, que el scraper leía como error), el detalle
+  se mudó a `{BFF}/personalizacion/v1/promociones/idPromocion/{id}` (el viejo `/catalogo/v1/…` da 403
+  del WAF, "Request Rejected") y su forma es otra (`financiero`, `vigencia`, `leyendas`, `tarjetas` por
+  imagen, `condiciones`). `adaptDetail()` la lleva a los campos de antes. Con la forma nueva las
+  tarjetas **no** entran en `groupKey()`: cada segmento lista las suyas (el Eminent suma las Black) y
+  separaban los niveles. Por eso los `external_id` cambiaron una vez. El listado pasó de ~1.630 a ~2.970
+  ids. Tests: `npm run test:galicia-unit` (fixture nuevo `galicia-promos-v2.json`, 2026-12-08).
 - **Agrupado de segmentos:** Galicia publica **un id por segmento** de la misma promo (Masivo
   20%, Eminent 25% del mismo comercio y vigencia). `groupKey()` agrupa los detalles que comparten
   comercio, vigencia, días, tarjetas, QR/NFC y tipo de beneficio (ahorro/cuotas) en un registro
@@ -439,6 +447,25 @@ false}` (bloqueado, excepción atrapada, lo que sea), el handler responde **502*
 que expire el cache — un scraper caído se ve igual que un comercio sin promos ese día. 502 nunca
 se cachea (`cacheMiddleware` sólo cachea `res.statusCode` en `[200,300)`) y hace fallar el pull
 del lado de Laravel de inmediato, en vez de silenciarlo.
+
+### Una sola corrida en curso por fuente
+
+`routes/dataRoutes.js` pasa los dos endpoints de PULL (`/api/promotions/:source` y `/api/stores/:source`)
+por `runSource()` (`utils/singleFlight.js`): un request que llega mientras la corrida de esa fuente sigue
+**se suma a ella** y recibe el mismo resultado, en vez de arrancar otro scrape. `cacheMiddleware` no
+alcanza: guarda la respuesta recién cuando la corrida termina, así que antes cada request en el medio era
+un miss. Laravel corta el request a su `clientTimeout()` y el job reintenta a los 60/120/300 s: una corrida
+de Galicia más larga que el timeout terminaba con 2 o 3 scrapes completos simultáneos contra el BFF del
+banco (issue #39 del repo Laravel). Cubre las 15 fuentes de promos y las 6 de sucursales. La clave es
+`{kind}:{source}`; se libera al terminar, bien o mal (una falla no se comparte con el pedido siguiente).
+Es memoria del proceso: alcanza porque el servicio corre en **un** proceso Node (`index.js`, sin cluster).
+**Edad máxima** (`PULL_SINGLE_FLIGHT_MAX_AGE_SECONDS`, default **900 s**; vacío, no numérico o ≤ 0 cae al
+default): una corrida colgada no traba la fuente hasta reiniciar el proceso. Pasado ese tiempo desde que
+arrancó, el pedido siguiente arranca otra (con un `console.warn`); la vieja sigue suelta y, si termina tarde,
+no libera la clave de la nueva. El valor tiene que quedar holgado sobre la corrida legítima más larga (Galicia,
+~6 min) y sobre el ciclo de un intento de Laravel (`GaliciaService::clientTimeout()` 480 s, job 570 s): bajarlo
+de ahí vuelve a permitir corridas en paralelo en el caso normal. Un test lo fija.
+Tests: `scraper-tests/data-routes-single-flight.test.js` (en `npm run test:promo-sources-unit`).
 
 ### Scrapers de Dia y Vea (promociones + sucursales)
 
