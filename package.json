@@ -47,7 +47,7 @@
     "test:cencosud-unit": "node --test scraper-tests/cencosud-promos.test.js",
     "test:memory-retry-unit": "node --test scraper-tests/scraper-memory-and-retry.test.js",
     "test:galicia-unit": "node --test scraper-tests/galicia-promos.test.js scraper-tests/galicia-promos-v2.test.js",
-    "test:promo-sources-unit": "node --test scraper-tests/promo-text.test.js scraper-tests/valtech-promos.test.js scraper-tests/farmacity-promos.test.js scraper-tests/farmacity-stores.test.js scraper-tests/naranjax-promos.test.js scraper-tests/cuentadni-promos.test.js scraper-tests/data-routes-registry.test.js",
+    "test:promo-sources-unit": "node --test scraper-tests/promo-text.test.js scraper-tests/valtech-promos.test.js scraper-tests/farmacity-promos.test.js scraper-tests/farmacity-stores.test.js scraper-tests/naranjax-promos.test.js scraper-tests/cuentadni-promos.test.js scraper-tests/data-routes-registry.test.js scraper-tests/data-routes-single-flight.test.js",
     "catalog:dry": "node scripts/vtexCatalogDryRun.js",
     "test:vtex-catalog-unit": "node --test scraper-tests/vtex-catalog.test.js scraper-tests/vtex-products.test.js"
   },

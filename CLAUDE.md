@@ -448,6 +448,19 @@ que expire el cache — un scraper caído se ve igual que un comercio sin promos
 se cachea (`cacheMiddleware` sólo cachea `res.statusCode` en `[200,300)`) y hace fallar el pull
 del lado de Laravel de inmediato, en vez de silenciarlo.
 
+### Una sola corrida en curso por fuente
+
+`routes/dataRoutes.js` pasa los dos endpoints de PULL (`/api/promotions/:source` y `/api/stores/:source`)
+por `runSource()` (`utils/singleFlight.js`): un request que llega mientras la corrida de esa fuente sigue
+**se suma a ella** y recibe el mismo resultado, en vez de arrancar otro scrape. `cacheMiddleware` no
+alcanza: guarda la respuesta recién cuando la corrida termina, así que antes cada request en el medio era
+un miss. Laravel corta el request a su `clientTimeout()` y el job reintenta a los 60/120/300 s: una corrida
+de Galicia más larga que el timeout terminaba con 2 o 3 scrapes completos simultáneos contra el BFF del
+banco (issue #39 del repo Laravel). Cubre las 15 fuentes de promos y las 6 de sucursales. La clave es
+`{kind}:{source}`; se libera al terminar, bien o mal (una falla no se comparte con el pedido siguiente).
+Es memoria del proceso: alcanza porque el servicio corre en **un** proceso Node (`index.js`, sin cluster).
+Tests: `scraper-tests/data-routes-single-flight.test.js` (en `npm run test:promo-sources-unit`).
+
 ### Scrapers de Dia y Vea (promociones + sucursales)
 
 Los 7 scrapers VTEX de **productos** (incluidos `diaonline.js` y `vea.js`) no cambian.
