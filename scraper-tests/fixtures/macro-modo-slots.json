@@ -1,0 +1,849 @@
+{
+ "_note": "Snapshot real de rewards-handler.playdigital.com.ar/slots (hub de MODO de Banco Macro, slots=web-banco-hub-promos_corriendo, limit=3), 2026-12-14. total_pages/total_results recortados a 2/6.",
+ "pages": [
+  {
+   "data": {
+    "cards": [
+     {
+      "id": "e40d70e7-a8f7-4bb4-a46b-16e3ed1c1a58",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "b13ea3a9-c056-4134-b20f-71a67fd0b477"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "Samsung",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "10% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "30000",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Bancos adheridos",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/51d0ab26-daa9-492a-b8bc-0166f0873f72_Samsung-Detalle%20(3).jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/51d0ab26-daa9-492a-b8bc-0166f0873f72_Samsung-Detalle%20(3).jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/51d0ab26-daa9-492a-b8bc-0166f0873f72_Samsung-Detalle%20(3).jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": null,
+         "landscape_web": null,
+         "landscape_bgcolor": "",
+         "portrait_app": null
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:59+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW_and_engine",
+      "exclusiveness": "all",
+      "payment_flow": "instore,online",
+      "start_date": "2026-12-14T03:00:00.000Z",
+      "stop_date": "2026-12-25T02:59:59.999Z",
+      "days_of_week": "LMXJVSD",
+      "title": "Samsung Navidad",
+      "status": "active",
+      "promotion_type": "Comercio",
+      "search_tags": "reintegro,samsung,electro,tecnologia,presencial,online,navidad,SEG_GPS",
+      "promo_id": "b13ea3a9-c056-4134-b20f-71a67fd0b477",
+      "slug": "samsung-navidad-dic26",
+      "short_description": "2612-Samsung-Navidad-Presencial-Online-10off",
+      "where": "Consultá los locales y tienda online",
+      "landscape_app": null,
+      "portrait_app": null,
+      "landscape_web": null,
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 10,
+         "sub_categories": [
+          36,
+          41
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [
+       "master",
+       "visa",
+       "cabal",
+       "dinners_club",
+       "maestro"
+      ],
+      "credit_list": [
+       "american_express",
+       "master",
+       "visa",
+       "cabal",
+       "confiable",
+       "dinners_club",
+       "maestro"
+      ]
+     },
+     {
+      "id": "5c629514-8e43-4ab1-9066-a4f0a5e70f76",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "b8da628f-9693-4ced-a179-527c7eba1b85"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "COTO",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "25% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "0",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Bancos adheridos",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/b4a56654-1355-4025-85ba-8f61c46b161e_coto.jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/b4a56654-1355-4025-85ba-8f61c46b161e_coto.jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/b4a56654-1355-4025-85ba-8f61c46b161e_coto.jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/1b3b98be-35cd-41e3-a1fd-a90b62827c83_1b9d5e87-c518-43a4-b8f2-e4ef3bc40033_COTO-Banner%20(1)%20(2).jpg",
+         "landscape_web": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/1b3b98be-35cd-41e3-a1fd-a90b62827c83_1b9d5e87-c518-43a4-b8f2-e4ef3bc40033_COTO-Banner%20(1)%20(2).jpg",
+         "landscape_bgcolor": "",
+         "portrait_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/ceb75920-6c4f-4153-8b3b-b573b85142ac_0f89fa65-2c86-4524-86e2-994e1a786a29_Coto-25.jpg"
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:59+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW_and_engine",
+      "exclusiveness": "all",
+      "payment_flow": "instore",
+      "start_date": "2026-11-01T03:00:00.000Z",
+      "stop_date": "2027-03-01T02:59:59.999Z",
+      "days_of_week": "M",
+      "title": "25% en COTO",
+      "status": "active",
+      "promotion_type": "Sistémica",
+      "search_tags": "coto,supermercado,martes,presencial,25%,reintegro,SEG_GPS",
+      "promo_id": "b8da628f-9693-4ced-a179-527c7eba1b85",
+      "slug": "coto-noviembre26",
+      "short_description": "2611-COTO-Presencial-25off",
+      "where": "Consulta los locales adheridos ",
+      "landscape_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/1b3b98be-35cd-41e3-a1fd-a90b62827c83_1b9d5e87-c518-43a4-b8f2-e4ef3bc40033_COTO-Banner%20(1)%20(2).jpg",
+      "portrait_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/ceb75920-6c4f-4153-8b3b-b573b85142ac_0f89fa65-2c86-4524-86e2-994e1a786a29_Coto-25.jpg",
+      "landscape_web": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/1b3b98be-35cd-41e3-a1fd-a90b62827c83_1b9d5e87-c518-43a4-b8f2-e4ef3bc40033_COTO-Banner%20(1)%20(2).jpg",
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 1,
+         "sub_categories": [
+          43,
+          34
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [
+       "master",
+       "visa",
+       "cabal",
+       "dinners_club",
+       "maestro"
+      ],
+      "credit_list": [
+       "master",
+       "visa",
+       "cabal",
+       "confiable",
+       "dinners_club",
+       "maestro"
+      ]
+     },
+     {
+      "id": "8ff675ab-0de5-4990-b638-f306d39148eb",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "3252521b-7f19-43be-be16-e78793022e88"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "Diarco Barrio",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "20% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "0",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Bancos adheridos",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/14c9725a-70f5-40d8-87ca-cdfed724c9d1_primary_image%20(3).jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/14c9725a-70f5-40d8-87ca-cdfed724c9d1_primary_image%20(3).jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/14c9725a-70f5-40d8-87ca-cdfed724c9d1_primary_image%20(3).jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": null,
+         "landscape_web": null,
+         "landscape_bgcolor": "",
+         "portrait_app": null
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:59+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW",
+      "exclusiveness": "all",
+      "payment_flow": "instore",
+      "start_date": "2026-11-07T03:00:00.000Z",
+      "stop_date": "2026-12-28T02:59:59.999Z",
+      "days_of_week": "VSD",
+      "title": "20% en Diarco Barrio",
+      "status": "active",
+      "promotion_type": "Comercio",
+      "search_tags": "diarco barrio,supermercado,20%,reintegro,punto de venta",
+      "promo_id": "3252521b-7f19-43be-be16-e78793022e88",
+      "slug": "diarcobarrio-pdv-nov26",
+      "short_description": "2611-diarco-supermercados-barrio-landing-presencial-20off",
+      "where": "Consulta los locales adheridos ",
+      "landscape_app": null,
+      "portrait_app": null,
+      "landscape_web": null,
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 1,
+         "sub_categories": [
+          43,
+          34
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [
+       "master",
+       "visa",
+       "cabal",
+       "dinners_club",
+       "maestro"
+      ],
+      "credit_list": [
+       "american_express",
+       "master",
+       "visa",
+       "cabal",
+       "confiable",
+       "dinners_club",
+       "maestro"
+      ]
+     }
+    ]
+   },
+   "metadata": {
+    "pagination": {
+     "page": 1,
+     "page_results": 3,
+     "total_pages": 2,
+     "total_results": 6
+    }
+   }
+  },
+  {
+   "data": {
+    "cards": [
+     {
+      "id": "7d1de705-8c65-4a1b-8633-77a52cc801d8",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "a71d789d-ad26-41e8-95fa-ed77996727f1"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "Openfarma",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "15% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "13000",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Bancos adheridos",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/ac15e78b-ecdb-448d-bf4c-bb126b2ce58a_OpenFarma-Detalle.jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/ac15e78b-ecdb-448d-bf4c-bb126b2ce58a_OpenFarma-Detalle.jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/ac15e78b-ecdb-448d-bf4c-bb126b2ce58a_OpenFarma-Detalle.jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": null,
+         "landscape_web": null,
+         "landscape_bgcolor": "",
+         "portrait_app": null
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:59+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW_and_engine",
+      "exclusiveness": "all",
+      "payment_flow": "online",
+      "start_date": "2026-12-01T03:00:00.000Z",
+      "stop_date": "2026-12-30T02:59:59.999Z",
+      "days_of_week": "M",
+      "title": "15% en Openfarma",
+      "status": "active",
+      "promotion_type": "Comercio",
+      "search_tags": "openfarma,farmacias,reintegro,online,martes,SEG_GPS",
+      "promo_id": "a71d789d-ad26-41e8-95fa-ed77996727f1",
+      "slug": "openfarma-dic26",
+      "short_description": "2612-Openfarma-Online-15off",
+      "where": "Consultá la tienda online adherida",
+      "landscape_app": null,
+      "portrait_app": null,
+      "landscape_web": null,
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 4,
+         "sub_categories": [
+          16
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [
+       "master",
+       "visa",
+       "cabal",
+       "dinners_club",
+       "maestro"
+      ],
+      "credit_list": [
+       "american_express",
+       "master",
+       "visa",
+       "cabal",
+       "confiable",
+       "dinners_club",
+       "maestro"
+      ]
+     },
+     {
+      "id": "843e4d55-b3de-417c-8b0a-fd7348eb4f67",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "67cf4fa8-58fd-461d-8ce9-202b12a9e288"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "Get The Look",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "10% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "15000",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Macro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/fa2aded5-b9ce-45c9-a704-8ae0405196a2_GET-THE-LOOK-Detalle.jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/fa2aded5-b9ce-45c9-a704-8ae0405196a2_GET-THE-LOOK-Detalle.jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/fa2aded5-b9ce-45c9-a704-8ae0405196a2_GET-THE-LOOK-Detalle.jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": null,
+         "landscape_web": null,
+         "landscape_bgcolor": "",
+         "portrait_app": null
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:00+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW_and_engine",
+      "exclusiveness": "all",
+      "payment_flow": "online,instore",
+      "start_date": "2026-11-09T03:00:00.000Z",
+      "stop_date": "2027-04-01T02:59:59.999Z",
+      "days_of_week": "L",
+      "title": "10% en Get the  Look",
+      "status": "active",
+      "promotion_type": "Bancaria",
+      "search_tags": "10,getthelook,presencial,online,macro",
+      "promo_id": "67cf4fa8-58fd-461d-8ce9-202b12a9e288",
+      "slug": "10off-getthelook-macro-nov26",
+      "short_description": "2611-Macro-GetTheLook-PresencialOnline-10off",
+      "where": "Get The Look ",
+      "landscape_app": null,
+      "portrait_app": null,
+      "landscape_web": null,
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 4,
+         "sub_categories": [
+          37,
+          16
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [],
+      "credit_list": [
+       "visa",
+       "master",
+       "american_express"
+      ]
+     },
+     {
+      "id": "8d787679-acd5-4e11-b617-ddaa635f3ffc",
+      "type": "classic_free_content",
+      "backgroundcolor": null,
+      "extra_params": {
+       "promo_id": "7d4324f7-0e12-4130-a294-bfe56a5e6ce6"
+      },
+      "content": {
+       "row": [
+        {
+         "text": "DIA",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "20% de reintegro",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": null,
+         "forecolor": "#414141",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "20000",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        },
+        {
+         "text": "Bancos adheridos",
+         "forecolor": "#121212",
+         "backgroundcolor": "#FFFFFF"
+        }
+       ],
+       "image": {
+        "primary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/970f1004-2a41-44f8-847c-7aebcbc8ac29_super%20DIA.jpg",
+        "primary_backgroundcolor": "#FFFFFF",
+        "primary_position": [
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         },
+         {
+          "x": 0,
+          "y": 0
+         }
+        ],
+        "secondary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/970f1004-2a41-44f8-847c-7aebcbc8ac29_super%20DIA.jpg",
+        "tertiary_image": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/970f1004-2a41-44f8-847c-7aebcbc8ac29_super%20DIA.jpg",
+        "secondary_backgroundcolor": "#FFFFFF",
+        "optional_images_pack": {
+         "landscape_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/a0f0da62-f1ce-4795-a0b0-e5e501603991_banner%20dia.jpg",
+         "landscape_web": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/a0f0da62-f1ce-4795-a0b0-e5e501603991_banner%20dia.jpg",
+         "landscape_bgcolor": "",
+         "portrait_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/26ef8e40-35ee-4d1f-9d52-c6fec17c2cbe_banner%20dia%202.jpg"
+        }
+       },
+       "tag_extras": [
+        {
+         "type": "time_range",
+         "value": false,
+         "label": ""
+        },
+        {
+         "type": "countdown",
+         "value": false
+        },
+        {
+         "type": "online_store",
+         "value": false
+        }
+       ]
+      },
+      "daily_start_time": "03:00:00+00",
+      "daily_stop_time": "02:59:00+00",
+      "trigger_type": "payment_promotion",
+      "promo_visibility": "MBW_and_engine",
+      "exclusiveness": "all",
+      "payment_flow": "instore,online,instore_nfc",
+      "start_date": "2026-11-01T03:00:00.000Z",
+      "stop_date": "2027-01-01T02:59:59.999Z",
+      "days_of_week": "VS",
+      "title": "20% en DIA",
+      "status": "active",
+      "promotion_type": "Sistémica",
+      "search_tags": "supermercados,dia,20%,reintegro,presencial,online,nfc,sabado,viernes,SEG_GPS",
+      "promo_id": "7d4324f7-0e12-4130-a294-bfe56a5e6ce6",
+      "slug": "superdia-noviembre26",
+      "short_description": "2611-SupermercadosDIA-Presencial-Online-NFC-20off",
+      "where": "",
+      "landscape_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/a0f0da62-f1ce-4795-a0b0-e5e501603991_banner%20dia.jpg",
+      "portrait_app": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/26ef8e40-35ee-4d1f-9d52-c6fec17c2cbe_banner%20dia%202.jpg",
+      "landscape_web": "https://assets.mobile.playdigital.com.ar/promotions_dynamics/publication-card/a0f0da62-f1ce-4795-a0b0-e5e501603991_banner%20dia.jpg",
+      "landscape_bgcolor": "",
+      "categories_whitelist": {
+       "categories": [
+        {
+         "map_category": 1,
+         "sub_categories": [
+          34,
+          43
+         ]
+        }
+       ]
+      },
+      "stores_whitelist": true,
+      "calculated_status": "RUNNING",
+      "debit_list": [
+       "cabal",
+       "dinners_club",
+       "maestro",
+       "master",
+       "visa"
+      ],
+      "credit_list": [
+       "american_express",
+       "cabal",
+       "dinners_club",
+       "confiable",
+       "maestro",
+       "master",
+       "visa"
+      ]
+     }
+    ]
+   },
+   "metadata": {
+    "pagination": {
+     "page": 2,
+     "page_results": 3,
+     "total_pages": 2,
+     "total_results": 6
+    }
+   }
+  }
+ ]
+}
