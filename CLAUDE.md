@@ -448,12 +448,18 @@ Laravel lo consume con `MacroService` (provider `macro`). Relevamiento:
 `docs/superpowers/research/2026-12-14-modo-desde-bancos.md` (repo Laravel).
 - La card es la misma que devolvía `modo.com.ar`. `normalizeMacroCard()` la recorta (sin colores,
   posiciones ni banners: menos tokens y una huella que no cambia por una imagen) y agrega
-  `bank: 'Banco Macro'`, `wallet: 'MODO'`. `external_id = macro-{card.id}`. Fechas: `start_date`/
+  `wallet: 'MODO'` y el banco (ver abajo). `external_id = macro-{card.id}`. Fechas: `start_date`/
   `stop_date` vienen en UTC con el fin a las 02:59:59Z, que es el día anterior en Argentina.
+- ⚠️ **"Bancos adheridos" no es Macro.** ~5% de las cards (141 de 2.664 el 2026-12-14) traen en la fila
+  6 el segmento `Bancos adheridos` o `MODO`: valen con cualquier banco adherido a MODO. Viajan con
+  `bank: null` y `alcance: 'Todos los bancos adheridos a MODO'` (`isForAllModoBanks()`); las demás, con
+  `bank: 'Banco Macro'`. Con Banco Macro, la IA las cargaría como promos sólo de Macro.
 - ⚠️ **`slots=` (plural).** Con `slot=` el servidor ignora los filtros y devuelve las ~13.000 promos de
   MODO de todos los bancos.
 - ⚠️ **Todo en una página.** El orden entre páginas no es estable (de a 150 llegaban 2.323 distintas de
   2.664). Si llegan menos del 98% de las que informa el hub (`MIN_COVERAGE`), la corrida falla.
+  **Si el hub pasa de 5000 promos** (`PAGE_SIZE`), la corrida va a fallar por esa guarda: subir
+  `PAGE_SIZE`, después de comprobar a mano que el hub devuelve todo en una página con el límite nuevo.
 - ⚠️ **Nada de esquivar Cloudflare.** El host está detrás de Cloudflare como `modo.com.ar`. User-Agent
   propio (`AhorrappBot/1.0`), sin solvers, sin navegador, sin proxies. Un 403 de Cloudflare o un desafío
   cortan la corrida sin reintentar (`cloudflareBlock()`), y la respuesta es `success:false` (→ 502).

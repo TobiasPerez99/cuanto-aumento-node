@@ -11,6 +11,7 @@ import {
   argentineDate,
   cloudflareBlock,
   normalizeMacroCard,
+  isForAllModoBanks,
   getMacroPromotions,
   SLOTS_URL,
 } from '../scrapers/promos/macro.js';
@@ -45,7 +46,9 @@ test('normalizeMacroCard: COTO de bancos adheridos', () => {
   const coto = allCards.find((c) => c.title === '25% en COTO');
   const p = normalizeMacroCard(coto);
   assert.equal(p.external_id, `macro-${coto.id}`);
-  assert.equal(p.bank, 'Banco Macro');
+  // "Bancos adheridos": vale con cualquier banco de MODO, no sólo con Macro.
+  assert.equal(p.bank, null);
+  assert.equal(p.alcance, 'Todos los bancos adheridos a MODO');
   assert.equal(p.wallet, 'MODO');
   assert.equal(p.comercio, 'COTO');
   assert.equal(p.beneficio, '25% de reintegro');
@@ -59,6 +62,24 @@ test('normalizeMacroCard: COTO de bancos adheridos', () => {
   // Lo visual no viaja: no altera la huella ni gasta tokens.
   assert.equal(p.content, undefined);
   assert.equal(JSON.stringify(p).includes('forecolor'), false);
+});
+
+test('normalizeMacroCard: una promo del segmento Macro sí lleva Banco Macro', () => {
+  const card = allCards.find((c) => c.title.startsWith('10% en Get the'));
+  const p = normalizeMacroCard(card);
+  assert.equal(p.segmento, 'Macro');
+  assert.equal(p.bank, 'Banco Macro');
+  assert.equal(p.alcance, 'Sólo clientes de Banco Macro');
+  assert.equal(p.wallet, 'MODO');
+});
+
+test('isForAllModoBanks: sólo "Bancos adheridos" y "MODO", sin importar mayúsculas ni espacios', () => {
+  assert.equal(isForAllModoBanks('Bancos adheridos'), true);
+  assert.equal(isForAllModoBanks(' bancos ADHERIDOS '), true);
+  assert.equal(isForAllModoBanks('MODO'), true);
+  for (const s of ['Macro', 'Macro Selecta', 'Banco Macro ', 'Macro Platinum', null, undefined, '']) {
+    assert.equal(isForAllModoBanks(s), false, String(s));
+  }
 });
 
 test('getMacroPromotions: pagina con slots= (plural) y el uuid de Macro, y emite todas las cards', async () => {

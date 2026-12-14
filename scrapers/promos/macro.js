@@ -9,7 +9,7 @@ import axios from 'axios';
  *
  *   GET https://rewards-handler.playdigital.com.ar/slots/
  *       ?slots=web-banco-hub-promos_corriendo&source=web_bank&banks={uuid de Macro}
- *       &origin=web_bank&slot_info=false&fcalcstatus=running&limit=150&page=N
+ *       &origin=web_bank&slot_info=false&fcalcstatus=running&limit=5000&page=1
  *
  * Responde `{ data: { cards: [...] }, metadata: { pagination: { total_pages, total_results } } }`
  * con la MISMA card que devolvía modo.com.ar (la que leía ModoService en Laravel). ~2.660
@@ -17,17 +17,23 @@ import axios from 'axios';
  *
  * ⚠️ **Se pide todo en una sola página** (`limit=5000`, ~6 MB, ~3,5 s). El orden entre páginas
  * no es estable: de a 150 por página, 18 páginas trajeron 2.323 promos distintas de 2.664
- * (las demás eran repetidas, y otras tantas no salieron nunca). Si alguna vez el total pasa el
- * límite, la guarda de cobertura (`MIN_COVERAGE`) hace fallar la corrida en vez de publicar
- * una lista con huecos.
+ * (las demás eran repetidas, y otras tantas no salieron nunca). Si el hub pasa de 5000 promos,
+ * la segunda página volvería a mezclar el orden y la guarda de cobertura (`MIN_COVERAGE`) haría
+ * fallar la corrida en vez de publicar una lista con huecos: en ese caso, subir `PAGE_SIZE`
+ * (probar antes que el hub acepte el límite nuevo y lo devuelva en una sola página).
+ *
+ * ⚠️ **"Bancos adheridos" no es Macro.** Cerca del 5% de las cards (141 de 2.664 el 2026-12-14,
+ * fila 6 de la card = `Bancos adheridos` o `MODO`) son promos de MODO que valen con cualquier
+ * banco adherido. Esas viajan con `bank: null` y `alcance` lo dice; si viajaran con Banco Macro,
+ * la IA las cargaría como promos sólo de Macro y un usuario de otro banco no las vería.
  *
  * ⚠️ El parámetro es `slots=` (plural). Con `slot=` el servidor ignora los filtros y devuelve
  * las ~13.000 promos de MODO de todos los bancos.
  *
  * ⚠️ El host está detrás de Cloudflare, igual que modo.com.ar, que bloquea la IP del VPS.
  * **Nada de esquivarlo**: ante un bloqueo o un desafío de Cloudflare la corrida falla con un
- * error que lo dice, sin reintentar. Se identifica con un User-Agent propio y va de a una
- * página por vez, con una pausa entre páginas.
+ * error que lo dice, sin reintentar. Se identifica con un User-Agent propio; hoy es un solo
+ * pedido por corrida (si alguna vez hay más páginas, van de a una, con pausa entre páginas).
  *
  * NO lanza excepciones al caller: ante error devuelve `{ success:false, ... }`.
  */
@@ -43,6 +49,14 @@ export const MIN_COVERAGE = 0.98;
 
 const USER_AGENT = 'AhorrappBot/1.0 (+https://ahorrapp.com.ar)';
 const ARGENTINA_OFFSET_MS = 3 * 3600 * 1000;
+
+/** Segmentos (fila 6 de la card) de promos que valen con cualquier banco adherido a MODO. */
+const ALL_BANKS_SEGMENTS = new Set(['bancos adheridos', 'modo']);
+
+/** ¿La promo vale con cualquier banco adherido a MODO y no sólo con Macro? */
+export function isForAllModoBanks(segmento) {
+  return ALL_BANKS_SEGMENTS.has(String(segmento ?? '').trim().toLowerCase());
+}
 
 export const BASE_PARAMS = {
   slots: 'web-banco-hub-promos_corriendo',
@@ -106,12 +120,15 @@ export function normalizeMacroCard(card) {
   const rows = Array.isArray(card?.content?.row) ? card.content.row.map((r) => text(r?.text)) : [];
   const tope = Number(rows[4]);
   const onlineTag = (card?.content?.tag_extras ?? []).find((t) => t?.type === 'online_store');
+  const allBanks = isForAllModoBanks(rows[5]);
 
   return {
     external_id: `macro-${card.id}`,
     source: SOURCE,
-    // Quién publica y con qué se paga: el hub de MODO de Banco Macro.
-    bank: 'Banco Macro',
+    // Con qué se paga: MODO. El banco sólo cuando la promo es de Macro: las de "Bancos
+    // adheridos" valen con cualquier banco que opere con MODO (bank null).
+    bank: allBanks ? null : 'Banco Macro',
+    alcance: allBanks ? 'Todos los bancos adheridos a MODO' : 'Sólo clientes de Banco Macro',
     wallet: 'MODO',
     payment_method: 'MODO',
     title: text(card.title),
