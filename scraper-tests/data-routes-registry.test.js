@@ -34,7 +34,7 @@ test('todo scraper de sucursales de populate-db se puede pedir por /api/stores',
 
 test('las fuentes que piden los providers de Laravel están registradas', () => {
   // Los paths de App\Services\PromotionsProviders\*Service y de StoreSyncService.
-  const promos = ['carrefour', 'masonline', 'farmacity', 'naranjax', 'cuentadni', 'galicia', 'santander'];
+  const promos = ['carrefour', 'masonline', 'farmacity', 'naranjax', 'cuentadni', 'galicia', 'santander', 'macro'];
   for (const source of promos) {
     assert.equal(typeof PROMOTION_SOURCES[source], 'function', `falta /api/promotions/${source}`);
   }

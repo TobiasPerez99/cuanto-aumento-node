@@ -28,6 +28,7 @@ import { getMasonlinePromotions } from '../scrapers/promos/masonline.js';
 import { getFarmacityPromotions } from '../scrapers/promos/farmacity.js';
 import { getNaranjaXPromotions } from '../scrapers/promos/naranjax.js';
 import { getCuentaDniPromotions } from '../scrapers/promos/cuentadni.js';
+import { getMacroPromotions } from '../scrapers/promos/macro.js';
 import { getJumboStores } from '../scrapers/stores/jumbo_stores.js';
 import { getCotoStores } from '../scrapers/stores/coto_stores.js';
 import { getDiaStores } from '../scrapers/stores/dia_stores.js';
@@ -59,6 +60,7 @@ export const PROMOTION_SOURCES = {
   farmacity: getFarmacityPromotions,
   naranjax: getNaranjaXPromotions,
   cuentadni: getCuentaDniPromotions,
+  macro: getMacroPromotions,
 };
 
 // Una sola corrida en curso por fuente. El cache guarda la respuesta recién cuando la

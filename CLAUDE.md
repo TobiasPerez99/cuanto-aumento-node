@@ -439,6 +439,28 @@ Las dos usan el mismo componente de Valtech, que lee tres entidades del Master D
 - Medido el 2026-10-10: 21 en la grilla, 19 emitidos (2 con micrositio).
 - Origen: entrega de **Thiago Coro** (Puppeteer sobre la grilla), reemplazada por el JSON del modal.
 
+### Promos MODO de Banco Macro — `scrapers/promos/macro.js`
+
+MODO bloquea con Cloudflare la IP del VPS de AhorrApp; sus promos se traen desde la página pública de
+los bancos. `www.macro.com.ar/beneficios` (robots: `Allow: /`) arma su listado con el JSON público del hub
+de MODO para bancos: `GET https://rewards-handler.playdigital.com.ar/slots/?slots=web-banco-hub-promos_corriendo&source=web_bank&banks=6a089c91-a7d3-4199-a578-2132a3733f69&origin=web_bank&slot_info=false&fcalcstatus=running&limit=5000`.
+Laravel lo consume con `MacroService` (provider `macro`). Relevamiento:
+`docs/superpowers/research/2026-12-14-modo-desde-bancos.md` (repo Laravel).
+- La card es la misma que devolvía `modo.com.ar`. `normalizeMacroCard()` la recorta (sin colores,
+  posiciones ni banners: menos tokens y una huella que no cambia por una imagen) y agrega
+  `bank: 'Banco Macro'`, `wallet: 'MODO'`. `external_id = macro-{card.id}`. Fechas: `start_date`/
+  `stop_date` vienen en UTC con el fin a las 02:59:59Z, que es el día anterior en Argentina.
+- ⚠️ **`slots=` (plural).** Con `slot=` el servidor ignora los filtros y devuelve las ~13.000 promos de
+  MODO de todos los bancos.
+- ⚠️ **Todo en una página.** El orden entre páginas no es estable (de a 150 llegaban 2.323 distintas de
+  2.664). Si llegan menos del 98% de las que informa el hub (`MIN_COVERAGE`), la corrida falla.
+- ⚠️ **Nada de esquivar Cloudflare.** El host está detrás de Cloudflare como `modo.com.ar`. User-Agent
+  propio (`AhorrappBot/1.0`), sin solvers, sin navegador, sin proxies. Un 403 de Cloudflare o un desafío
+  cortan la corrida sin reintentar (`cloudflareBlock()`), y la respuesta es `success:false` (→ 502).
+- Medido el 2026-12-14 desde una IP residencial: 2.664 promos, 1 request, 3,2 s.
+- Tests: `scraper-tests/macro-promos.test.js` (en `npm run test:promo-sources-unit`; fixture
+  `macro-modo-slots.json`, snapshot real).
+
 ### El route de promos no cachea fallas
 
 `routes/dataRoutes.js` (`GET /api/promotions/:source`): si el scraper devuelve `{success:

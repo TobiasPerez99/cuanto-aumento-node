@@ -38,6 +38,7 @@ import { getMasonlinePromotions } from '../scrapers/promos/masonline.js';
 import { getFarmacityPromotions } from '../scrapers/promos/farmacity.js';
 import { getNaranjaXPromotions } from '../scrapers/promos/naranjax.js';
 import { getCuentaDniPromotions } from '../scrapers/promos/cuentadni.js';
+import { getMacroPromotions } from '../scrapers/promos/macro.js';
 
 // Importar notificador de Slack
 import { sendScrapingNotification } from '../services/slackNotifier.js';
@@ -65,6 +66,7 @@ export const SCRAPERS = {
   farmacitypromos: { fn: getFarmacityPromotions, name: 'Farmacity Promos', type: 'promo' },
   naranjax: { fn: getNaranjaXPromotions, name: 'Naranja X Promos', type: 'promo' },
   cuentadni: { fn: getCuentaDniPromotions, name: 'Cuenta DNI Promos', type: 'promo' },
+  macro: { fn: getMacroPromotions, name: 'Banco Macro (MODO) Promos', type: 'promo' },
   jumbostores: { fn: getJumboStores, name: 'Jumbo Stores', type: 'stores' },
   cotostores: { fn: getCotoStores, name: 'Coto Stores', type: 'stores' },
   josimarstores: { fn: getJosimarStores, name: 'Josimar Stores', type: 'stores' },
