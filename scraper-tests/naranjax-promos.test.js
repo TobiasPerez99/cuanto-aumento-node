@@ -97,6 +97,7 @@ test('corrida completa: agrupa los binders de una cadena, descarta Plan Zeta y t
   const result = await getNaranjaXPromotions({ httpPost: fakeHttpPost({ calls }), ...FAST });
 
   assert.equal(result.success, true);
+  assert.ok(calls.every((url) => url.startsWith('https://public-promotions.apinaranja.com/promotions-site-bff/api/binder/')));
   assert.deepEqual(result.missing_binders, ['josimar']);
   const ids = result.promotions.map((p) => p.external_id).sort();
   assert.ok(ids.includes('nx-disco-12_cuotas_cero_interes'));
@@ -132,6 +133,25 @@ test('un 403 de Cloudflare falla la corrida entera con blocked=true', async () =
   assert.equal(result.success, false);
   assert.equal(result.blocked, true);
   assert.equal(result.promotions.length, 0);
+  assert.match(result.error, /Cloudflare.*403.*<html>Just a moment/);
+});
+
+test('un 403 JSON conserva el error de API Gateway y corta la corrida', async () => {
+  let requests = 0;
+  const httpPost = async () => {
+    requests++;
+    return {
+      status: 403,
+      headers: { 'content-type': 'application/json', 'x-amzn-errortype': 'MissingAuthenticationTokenException' },
+      data: { message: 'Missing Authentication Token' },
+    };
+  };
+  const result = await getNaranjaXPromotions({ ...FAST, httpPost });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, false);
+  assert.match(result.error, /binder disco.*403.*Missing Authentication Token/);
+  assert.doesNotMatch(result.error, /Cloudflare/);
+  assert.equal(requests, 1);
 });
 
 test('HTML con status 200 también es un bloqueo', async () => {

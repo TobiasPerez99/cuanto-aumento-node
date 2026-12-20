@@ -1,12 +1,13 @@
 import https from 'node:https';
 import axios from 'axios';
+import { BffRejectedError, bodyPreview, isHtmlResponse } from '../../cores/bffResponse.js';
 import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
 
 /**
  * 🏷️ Scraper de promociones de NARANJA X — sólo las cadenas que compara Ahorrapp
  *
  * Fuente: el BFF JSON público del buscador de promociones
- * (`https://bkn-promotions.naranjax.com/bff-promotions-web/api`), sin token ni
+ * (`https://public-promotions.apinaranja.com/promotions-site-bff/api`), sin token ni
  * cookies. Relevamiento: docs/superpowers/research/2026-09-23-fuentes-de-promos/naranja-x.md
  *   POST /binder/{slug}                       → los planes vigentes del comercio (`current`)
  *   POST /binder/{slug}/detail/{planUrl}      → tope, legal, medios de pago, días
@@ -27,7 +28,8 @@ import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
  * primer pedido, porque el agente global de Node reanuda la sesión TLS en cada socket
  * nuevo y ese ClientHello ya no tiene la huella de un navegador. Por eso los pedidos
  * van por un agente propio con `maxCachedSessions: 0` (`NARANJAX_HTTPS_AGENT`).
- * Un 403 o HTML en vez de JSON es un bloqueo: la corrida falla, nunca "0 promos".
+ * Un 403 o una respuesta HTML en lugar de JSON detienen la corrida. `blocked` distingue
+ * una página de bloqueo o desafío de un error de la API.
  *
  * ⚠️ **Una cadena son varios binders** (`disco` es la tienda física y
  * `disco_com_ar` la online, con el mismo "12 cuotas"). Se agrupan por (comercio,
@@ -42,7 +44,8 @@ import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
  * NO lanza excepciones al caller: ante error devuelve `{ success:false, ... }`.
  */
 
-const BFF = 'https://bkn-promotions.naranjax.com/bff-promotions-web/api';
+// environment.endpoints.BASE_URL_BFF del buscador público de Naranja X.
+const BFF = 'https://public-promotions.apinaranja.com/promotions-site-bff/api';
 const SOURCE = 'naranjax';
 
 const USER_AGENT =
@@ -83,7 +86,7 @@ const PAYMENT_METHODS = {
 const RENEWAL = { weekly: 'semanal', monthly: 'mensual', daily: 'diario' };
 const REFUND_DESTINATION = { account: 'reintegro en la cuenta Naranja X', card: 'en el resumen de la tarjeta' };
 
-export class NaranjaXBlockedError extends Error {}
+export class NaranjaXBlockedError extends BffRejectedError {}
 
 /** Sin caché de sesiones TLS: Cloudflare bloquea el handshake retomado (ver arriba). */
 export const NARANJAX_HTTPS_AGENT = new https.Agent({ keepAlive: true, maxCachedSessions: 0 });
@@ -167,17 +170,21 @@ export function normalizeNaranjaXPlan(detail, { merchant, binderNames, plan }) {
   };
 }
 
-/** Lee una respuesta del BFF. 403 o HTML es un bloqueo de Cloudflare. */
-export function parseBffResponse(response, label) {
-  const isJson = response.data !== null && typeof response.data === 'object';
-  if (response.status === 403 || (response.status >= 200 && response.status < 300 && !isJson)) {
-    throw new NaranjaXBlockedError(`${label}: Cloudflare bloqueó el pedido (HTTP ${response.status})`);
+/** Lee una respuesta del BFF y distingue los rechazos HTTP de un bloqueo. */
+export function parseBffResponse({ status, data, headers }, label) {
+  const challenge = headers?.['cf-mitigated'] === 'challenge';
+  const html = isHtmlResponse(data, headers?.['content-type']);
+  const success = status >= 200 && status < 300;
+  if (challenge || ((status === 403 || success) && html)) {
+    throw new NaranjaXBlockedError(`${label}: Cloudflare bloqueó el pedido (HTTP ${status})${bodyPreview(data)}`);
   }
-  if (response.status === 404) return null;
-  if (response.status < 200 || response.status >= 300) {
-    throw new Error(`${label}: HTTP ${response.status}`);
+  if (status === 403) throw new BffRejectedError(`${label}: HTTP ${status}${bodyPreview(data)}`);
+  if (status === 404) return null;
+  if (!success) throw new Error(`${label}: HTTP ${status}${bodyPreview(data)}`);
+  if (data === null || typeof data !== 'object') {
+    throw new BffRejectedError(`${label}: respuesta inválida (HTTP ${status})${bodyPreview(data)}`);
   }
-  return response.data;
+  return data;
 }
 
 /**
@@ -203,7 +210,7 @@ export async function getNaranjaXPromotions({
       try {
         return parseBffResponse(await httpPost(url, {}), label);
       } catch (error) {
-        if (error instanceof NaranjaXBlockedError || attempt >= 2) throw error;
+        if (error instanceof BffRejectedError || attempt >= 2) throw error;
         await sleep(1000);
       }
     }
@@ -215,7 +222,7 @@ export async function getNaranjaXPromotions({
       try {
         binder = await call(`${BFF}/binder/${slug}`, `binder ${slug}`);
       } catch (error) {
-        if (error instanceof NaranjaXBlockedError) throw error;
+        if (error instanceof BffRejectedError) throw error;
         failed.push({ binder: slug, error: error.message });
         continue;
       } finally {
@@ -246,7 +253,7 @@ export async function getNaranjaXPromotions({
         try {
           detail = await call(`${BFF}/binder/${slug}/detail/${plan.url}`, `detalle ${slug}/${plan.url}`);
         } catch (error) {
-          if (error instanceof NaranjaXBlockedError) throw error;
+          if (error instanceof BffRejectedError) throw error;
           failed.push({ binder: slug, plan: plan.url, error: error.message });
           continue;
         } finally {
