@@ -1,4 +1,3 @@
-import https from 'node:https';
 import axios from 'axios';
 import { BffRejectedError, bodyPreview, isHtmlResponse } from '../../cores/bffResponse.js';
 import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
@@ -19,17 +18,9 @@ import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
  * beneficio de la tarjeta, repetido en casi todos los comercios). Un "10% off y Plan
  * Zeta" sí entra: tiene descuento propio.
  *
- * ⚠️ **Cloudflare filtra el cliente.** Con el User-Agent por defecto de axios o de
- * curl responde 403 (challenge); con uno de navegador, 200. Medido el 2026-10-10:
- * el `fetch` nativo de Node recibe el challenge AUNQUE lleve User-Agent de
- * navegador, y axios con el mismo UA pasa. No cambiar a `fetch`.
- * ⚠️ **Tampoco pasa una sesión TLS retomada** (medido en producción el 2026-10-10): la
- * primera corrida de un proceso andaba y todas las siguientes recibían 403 desde el
- * primer pedido, porque el agente global de Node reanuda la sesión TLS en cada socket
- * nuevo y ese ClientHello ya no tiene la huella de un navegador. Por eso los pedidos
- * van por un agente propio con `maxCachedSessions: 0` (`NARANJAX_HTTPS_AGENT`).
- * Un 403 o una respuesta HTML en lugar de JSON detienen la corrida. `blocked` distingue
- * una página de bloqueo o desafío de un error de la API.
+ * Los pedidos se identifican como AhorrappBot y usan el cliente HTTP normal,
+ * sin simular un navegador. Un rechazo HTTP 403 o un bloqueo de Cloudflare
+ * detiene la corrida. `blocked` distingue el bloqueo de un error de la API.
  *
  * ⚠️ **Una cadena son varios binders** (`disco` es la tienda física y
  * `disco_com_ar` la online, con el mismo "12 cuotas"). Se agrupan por (comercio,
@@ -48,9 +39,7 @@ import { clean, ddmmyyyyToIso } from '../../cores/promoText.js';
 const BFF = 'https://public-promotions.apinaranja.com/promotions-site-bff/api';
 const SOURCE = 'naranjax';
 
-const USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
-  '(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+const USER_AGENT = 'AhorrappBot/1.0 (+https://ahorrapp.com.ar)';
 
 /**
  * Binders de Naranja X → comercio de Ahorrapp. Verificado el 2026-10-10: Josimar no
@@ -88,13 +77,9 @@ const REFUND_DESTINATION = { account: 'reintegro en la cuenta Naranja X', card: 
 
 export class NaranjaXBlockedError extends BffRejectedError {}
 
-/** Sin caché de sesiones TLS: Cloudflare bloquea el handshake retomado (ver arriba). */
-export const NARANJAX_HTTPS_AGENT = new https.Agent({ keepAlive: true, maxCachedSessions: 0 });
-
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const defaultHttpPost = (url, body) =>
   axios.post(url, body, {
-    httpsAgent: NARANJAX_HTTPS_AGENT,
     headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json', Accept: 'application/json' },
     timeout: 20000,
     validateStatus: () => true,
@@ -173,9 +158,10 @@ export function normalizeNaranjaXPlan(detail, { merchant, binderNames, plan }) {
 /** Lee una respuesta del BFF y distingue los rechazos HTTP de un bloqueo. */
 export function parseBffResponse({ status, data, headers }, label) {
   const challenge = headers?.['cf-mitigated'] === 'challenge';
+  const cloudflareRejected = status === 406 && data?.message === 'CF-1013';
   const html = isHtmlResponse(data, headers?.['content-type']);
   const success = status >= 200 && status < 300;
-  if (challenge || ((status === 403 || success) && html)) {
+  if (challenge || cloudflareRejected || ((status === 403 || success) && html)) {
     throw new NaranjaXBlockedError(`${label}: Cloudflare bloqueó el pedido (HTTP ${status})${bodyPreview(data)}`);
   }
   if (status === 403) throw new BffRejectedError(`${label}: HTTP ${status}${bodyPreview(data)}`);
@@ -204,6 +190,7 @@ export async function getNaranjaXPromotions({
   const failed = [];
   const groups = new Map();
   let binderHits = 0;
+  let binderFailures = 0;
 
   const call = async (url, label) => {
     for (let attempt = 1; ; attempt++) {
@@ -217,12 +204,14 @@ export async function getNaranjaXPromotions({
   };
 
   try {
-    for (const [slug, merchant] of Object.entries(binders)) {
+    const binderEntries = Object.entries(binders);
+    for (const [slug, merchant] of binderEntries) {
       let binder;
       try {
         binder = await call(`${BFF}/binder/${slug}`, `binder ${slug}`);
       } catch (error) {
         if (error instanceof BffRejectedError) throw error;
+        binderFailures++;
         failed.push({ binder: slug, error: error.message });
         continue;
       } finally {
@@ -270,6 +259,9 @@ export async function getNaranjaXPromotions({
 
     if (binderHits === 0) {
       throw new Error(`ningún binder de nuestras cadenas respondió (${missingBinders.length} inexistentes, ${failed.length} fallidos)`);
+    }
+    if (binderFailures > binderEntries.length / 2) {
+      throw new Error(`${binderFailures} de ${binderEntries.length} binders fallaron`);
     }
 
     const promotions = [...groups.values()]

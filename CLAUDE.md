@@ -412,18 +412,13 @@ Las dos usan el mismo componente de Valtech, que lee tres entidades del Master D
 - `FormatId` 2 (CDC) y 7 (e-commerce) son depósitos y se descartan. Horarios por día con segundo
   turno y 24 hs → `{ "Lunes": "08:30 a 20:00", … }`. Medido: 385 sucursales, 384 con coordenadas, 11 s.
 
-**Naranja X — `scrapers/promos/naranjax.js`**. BFF JSON público (`bkn-promotions.naranjax.com`).
+**Naranja X — `scrapers/promos/naranjax.js`**. BFF JSON público (`public-promotions.apinaranja.com`).
 - **Alcance (decisión del titular, 2026-10-10): sólo nuestras cadenas**, por una lista fija de
   "binders" → comercio (`BINDERS`). Naranja X tiene ~19.000 comercios. Se descarta el **Plan Zeta
   genérico** (sin descuento propio); "10% off y Plan Zeta" entra. Josimar no está en Naranja X.
-- ⚠️ **Cloudflare filtra el cliente: axios con User-Agent de navegador pasa; el `fetch` nativo de Node
-  recibe el challenge aunque lleve el mismo UA** (medido el 2026-10-10). No cambiar a `fetch`.
-  403 o HTML = bloqueo → `success:false, blocked:true`.
-- ⚠️ **Tampoco pasa una sesión TLS retomada.** En producción la primera corrida del proceso andaba y
-  todas las siguientes daban 403 desde el primer pedido: el agente global de Node reanuda la sesión TLS
-  en cada socket nuevo y ese handshake ya no parece de navegador. Los pedidos van por
-  `NARANJAX_HTTPS_AGENT` (`maxCachedSessions: 0`); medido: sin caché de sesión pasa siempre, con o sin
-  keep-alive. Si otra fuente detrás de Cloudflare "anda una vez y después no", mirar esto primero.
+- Los pedidos se identifican como `AhorrappBot/1.0 (+https://ahorrapp.com.ar)` y usan el cliente HTTP
+  normal, sin simular un navegador. El rechazo de Cloudflare (incluido HTTP 406 con `CF-1013`) corta en
+  el primer pedido bloqueado con `success: false, blocked: true`. Un 403 JSON de la API también corta.
 - Una cadena son varios binders (`disco` + `disco_com_ar`): se agrupan por (comercio, plan) en una
   promo con `comercios_nx`. El sufijo del plan (`-C` vigente / `-A` próximo) se quita del id.
   `status` no sirve para vigencia: se filtra por `dateTo`. No viajan `commerces`, `tags` ni imágenes.
