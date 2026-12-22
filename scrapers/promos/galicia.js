@@ -28,6 +28,7 @@
  */
 import axios from 'axios';
 import { createHash } from 'node:crypto';
+import { BffRejectedError, bodyPreview, isHtmlResponse } from '../../cores/bffResponse.js';
 
 const SOURCE = 'galicia';
 const BFF = 'https://loyalty.bff.bancogalicia.com.ar/api/portal';
@@ -58,8 +59,8 @@ const HEADERS = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** El BFF respondió algo que no es la API (403, challenge, HTML): no reintentar. */
-export class GaliciaBlockedError extends Error {}
+/** Una página de bloqueo o desafío detiene la corrida. */
+export class GaliciaBlockedError extends BffRejectedError {}
 
 /** 429 o 503: el BFF pide que esperemos. Se reintenta con backoff; no es un bloqueo. */
 export class GaliciaTransientError extends Error {}
@@ -250,21 +251,26 @@ export function adaptDetail(detail) {
 }
 
 /** Valida la respuesta del BFF y devuelve `data`. */
-export function parseBffResponse({ status, body, contentType }, url) {
+export function parseBffResponse({ status, body, contentType, cfMitigated }, url) {
+  const failure = () => `Galicia respondió ${status} en ${url}${bodyPreview(body)}`;
+  if (cfMitigated === 'challenge' || (status === 403 && isHtmlResponse(body, contentType))) {
+    throw new GaliciaBlockedError(`Galicia devolvió una página de bloqueo (HTTP ${status}) en ${url}${bodyPreview(body)}`);
+  }
   if (status === 403) {
-    throw new GaliciaBlockedError(`Galicia respondió ${status} en ${url}`);
+    throw new BffRejectedError(failure());
   }
   if (status === 429 || status === 503) {
-    throw new GaliciaTransientError(`Galicia respondió ${status} en ${url}`);
+    throw new GaliciaTransientError(failure());
   }
   if (status < 200 || status >= 300) {
-    throw new Error(`Galicia respondió ${status} en ${url}`);
+    throw new Error(failure());
   }
   let json;
   try {
     json = typeof body === 'string' ? JSON.parse(body) : body;
   } catch {
-    throw new GaliciaBlockedError(`Galicia devolvió algo que no es JSON en ${url} (${contentType || 'sin content-type'})`);
+    const ErrorType = isHtmlResponse(body, contentType) ? GaliciaBlockedError : BffRejectedError;
+    throw new ErrorType(`Galicia devolvió algo que no es JSON en ${url} (${contentType || 'sin content-type'})${bodyPreview(body)}`);
   }
   // Desde ~2026-10-31 toda respuesta trae `errors: []`: sólo una lista con algo es error.
   const errors = json?.errors;
@@ -283,19 +289,23 @@ async function defaultGet(url, params) {
     transformResponse: (d) => d,
     validateStatus: () => true,
   });
-  return { status: res.status, body: res.data, contentType: res.headers?.['content-type'] ?? '' };
+  return {
+    status: res.status,
+    body: res.data,
+    contentType: res.headers?.['content-type'],
+    cfMitigated: res.headers?.['cf-mitigated'],
+  };
 }
 
 /**
- * Corre `attempt` y, si falla con algo que no es un bloqueo (429/503, 5xx, red), lo
- * reintenta una vez por cada espera de `delaysMs`. Un bloqueo corta en el acto.
+ * Reintenta fallas recuperables con `delaysMs`. Un rechazo del BFF corta en el acto.
  */
 async function withRetries(attempt, delaysMs) {
   for (let i = 0; ; i++) {
     try {
       return await attempt();
     } catch (error) {
-      if (error instanceof GaliciaBlockedError || i >= delaysMs.length) throw error;
+      if (error instanceof BffRejectedError || i >= delaysMs.length) throw error;
       await sleep(delaysMs[i]);
     }
   }
@@ -336,7 +346,7 @@ async function fetchDetails(get, ids, concurrency, retryDelaysMs) {
         if (detail?.id != null) details.push(detail);
         else failedIds.push(id);
       } catch (error) {
-        if (error instanceof GaliciaBlockedError) {
+        if (error instanceof BffRejectedError) {
           aborted = true;
           throw error;
         }
@@ -360,7 +370,7 @@ async function retryFailedDetails(get, failedIds, delayMs) {
       if (detail?.id != null) recovered.push(detail);
       else stillFailed.push(id);
     } catch (error) {
-      if (error instanceof GaliciaBlockedError) throw error;
+      if (error instanceof BffRejectedError) throw error;
       stillFailed.push(id);
     }
   }

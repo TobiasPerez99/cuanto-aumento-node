@@ -13,7 +13,6 @@ import {
   isGenericPlanZeta,
   normalizeNaranjaXPlan,
   getNaranjaXPromotions,
-  NARANJAX_HTTPS_AGENT,
 } from '../scrapers/promos/naranjax.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -45,10 +44,6 @@ function fakeHttpPost({ status = {}, calls = [] } = {}) {
 }
 
 const FAST = { sleep: async () => {}, delayMs: 0, now: NOW, binders: BINDERS };
-
-test('los pedidos no retoman sesiones TLS (Cloudflare las bloquea)', () => {
-  assert.equal(NARANJAX_HTTPS_AGENT.maxCachedSessions, 0);
-});
 
 test('planKey quita el sufijo de estado (-C vigente, -A próximo)', () => {
   assert.equal(planKey('exclusiva_turbo-25_off-25_de_descuento-C'), 'exclusiva_turbo-25_off-25_de_descuento');
@@ -97,6 +92,7 @@ test('corrida completa: agrupa los binders de una cadena, descarta Plan Zeta y t
   const result = await getNaranjaXPromotions({ httpPost: fakeHttpPost({ calls }), ...FAST });
 
   assert.equal(result.success, true);
+  assert.ok(calls.every((url) => url.startsWith('https://public-promotions.apinaranja.com/promotions-site-bff/api/binder/')));
   assert.deepEqual(result.missing_binders, ['josimar']);
   const ids = result.promotions.map((p) => p.external_id).sort();
   assert.ok(ids.includes('nx-disco-12_cuotas_cero_interes'));
@@ -132,6 +128,57 @@ test('un 403 de Cloudflare falla la corrida entera con blocked=true', async () =
   assert.equal(result.success, false);
   assert.equal(result.blocked, true);
   assert.equal(result.promotions.length, 0);
+  assert.match(result.error, /Cloudflare.*403.*<html>Just a moment/);
+});
+
+test('un 406 CF-1013 corta en el primer pedido sin reintentar', async () => {
+  let requests = 0;
+  const httpPost = async () => {
+    requests++;
+    return { status: 406, data: { error: 'Not Acceptable', message: 'CF-1013' } };
+  };
+
+  const result = await getNaranjaXPromotions({ ...FAST, httpPost });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, true);
+  assert.match(result.error, /binder disco.*Cloudflare.*406.*CF-1013/);
+  assert.equal(requests, 1);
+});
+
+test('un 406 CF-1013 a mitad de la corrida descarta las promociones parciales', async () => {
+  const calls = [];
+  const respond = fakeHttpPost({ calls });
+  const httpPost = async (url) => {
+    if (!url.endsWith('/binder/disco_com_ar')) return respond(url);
+    calls.push(url);
+    return { status: 406, data: { error: 'Not Acceptable', message: 'CF-1013' } };
+  };
+
+  const result = await getNaranjaXPromotions({ ...FAST, httpPost });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, true);
+  assert.deepEqual(result.promotions, []);
+  assert.ok(calls.some((url) => url.includes('/binder/disco/detail/')));
+  assert.equal(calls.filter((url) => url.endsWith('/binder/disco_com_ar')).length, 1);
+  assert.ok(calls.at(-1).endsWith('/binder/disco_com_ar'));
+});
+
+test('un 403 JSON conserva el error de API Gateway y corta la corrida', async () => {
+  let requests = 0;
+  const httpPost = async () => {
+    requests++;
+    return {
+      status: 403,
+      headers: { 'content-type': 'application/json', 'x-amzn-errortype': 'MissingAuthenticationTokenException' },
+      data: { message: 'Missing Authentication Token' },
+    };
+  };
+  const result = await getNaranjaXPromotions({ ...FAST, httpPost });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, false);
+  assert.match(result.error, /binder disco.*403.*Missing Authentication Token/);
+  assert.doesNotMatch(result.error, /Cloudflare/);
+  assert.equal(requests, 1);
 });
 
 test('HTML con status 200 también es un bloqueo', async () => {
@@ -156,4 +203,15 @@ test('si no responde ningún binder, la corrida falla', async () => {
   const result = await getNaranjaXPromotions({ httpPost, ...FAST });
   assert.equal(result.success, false);
   assert.match(result.error, /ningún binder/);
+});
+
+test('si falla la mayoría de los binders, la corrida falla aunque uno responda', async () => {
+  const httpPost = async (url) => url.endsWith('/binder/disco')
+    ? { status: 200, data: { current: [] } }
+    : { status: 500, data: { message: 'Internal Server Error' } };
+
+  const result = await getNaranjaXPromotions({ ...FAST, httpPost });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, false);
+  assert.match(result.error, /5 de 6 binders fallaron/);
 });

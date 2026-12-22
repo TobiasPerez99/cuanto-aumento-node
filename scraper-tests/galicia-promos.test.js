@@ -132,15 +132,35 @@ test('un detalle que falla se saltea y se cuenta', async () => {
 });
 
 test('403 o HTML en vez de JSON: falla fuerte, nunca "0 promos"', async () => {
-  const bloqueado = async () => ({ status: 403, body: '<html>Access denied</html>', contentType: 'text/html' });
+  const bloqueado = async () => ({
+    status: 403,
+    body: `<html>Access denied${' '.repeat(240)}fin de la página</html>`,
+    contentType: 'text/html',
+  });
   const r1 = await getGaliciaPromotions({ get: bloqueado });
   assert.equal(r1.success, false);
   assert.equal(r1.blocked, true);
+  assert.match(r1.error, /bloqueo.*403.*<html>Access denied/);
+  assert.doesNotMatch(r1.error, /fin de la página/);
 
   const html = async () => ({ status: 200, body: '<html>challenge</html>', contentType: 'text/html' });
   const r2 = await getGaliciaPromotions({ get: html });
   assert.equal(r2.success, false);
   assert.equal(r2.blocked, true);
+});
+
+test('un 403 JSON conserva el error de API Gateway y corta la corrida', async () => {
+  let requests = 0;
+  const get = async () => {
+    requests++;
+    return { status: 403, body: '{"message":"Missing Authentication Token"}', contentType: 'application/json' };
+  };
+  const result = await getGaliciaPromotions({ ...FAST, get });
+  assert.equal(result.success, false);
+  assert.equal(result.blocked, false);
+  assert.match(result.error, /403.*\/catalogo.*Missing Authentication Token/);
+  assert.doesNotMatch(result.error, /Cloudflare/);
+  assert.equal(requests, 1);
 });
 
 // ─── Un segmento que no llegó no muta la promo agrupada (F4) ───────────────────
