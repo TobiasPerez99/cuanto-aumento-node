@@ -7,13 +7,13 @@ import axios from 'axios';
  * en el repo de Laravel): la página pública www.macro.com.ar/beneficios (robots: Allow) arma
  * su listado con el JSON público del hub de MODO para bancos, servido por Play Digital:
  *
- *   GET https://rewards-handler.playdigital.com.ar/slots/
+ *   GET https://rewards-handler.playdigital.com.ar/slots
  *       ?slots=web-banco-hub-promos_corriendo&source=web_bank&banks={uuid de Macro}
  *       &origin=web_bank&slot_info=false&fcalcstatus=running&limit=5000&page=1
  *
  * Responde `{ data: { cards: [...] }, metadata: { pagination: { total_pages, total_results } } }`
  * con la MISMA card que devolvía modo.com.ar (la que leía ModoService en Laravel). ~2.660
- * promos vigentes.
+ * promos vigentes en ese relevamiento. Desde el 2026-12-22, `/slots/` devuelve 404.
  *
  * ⚠️ **Se pide todo en una sola página** (`limit=5000`, ~6 MB, ~3,5 s). El orden entre páginas
  * no es estable: de a 150 por página, 18 páginas trajeron 2.323 promos distintas de 2.664
@@ -39,7 +39,7 @@ import axios from 'axios';
  */
 
 const MACRO_BANK_ID = '6a089c91-a7d3-4199-a578-2132a3733f69';
-export const SLOTS_URL = 'https://rewards-handler.playdigital.com.ar/slots/';
+export const SLOTS_URL = 'https://rewards-handler.playdigital.com.ar/slots';
 const SOURCE = 'macro';
 const PAGE_SIZE = 5000;
 /** Tope de páginas por corrida (hoy entra todo en una). */
@@ -101,12 +101,14 @@ export function cloudflareBlock(response) {
   const body = typeof response?.data === 'string' ? response.data : '';
   const ray = headers['cf-ray'] ?? '';
   const isCloudflare = server.includes('cloudflare') || ray !== '';
-  if (!isCloudflare) return null;
-  if (headers['cf-mitigated'] === 'challenge' || body.includes('Just a moment')) {
+  if (headers['cf-mitigated'] === 'challenge' || (isCloudflare && body.includes('Just a moment'))) {
     return `desafío de Cloudflare (pide un navegador), cf-ray ${ray}`;
   }
-  if (response.status === 403) {
-    return `bloqueo de Cloudflare (la IP está bloqueada; no se insiste), cf-ray ${ray}`;
+  if (response?.status === 406 && (response.data?.message === 'CF-1013' || body.includes('CF-1013'))) {
+    return `bloqueo de Cloudflare (HTTP 406 CF-1013), cf-ray ${ray}`;
+  }
+  if (isCloudflare && response.status === 403) {
+    return `bloqueo de Cloudflare (HTTP 403), cf-ray ${ray}`;
   }
   return null;
 }
@@ -168,7 +170,9 @@ export function parsePage(response, page) {
     throw error;
   }
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`página ${page}: HTTP ${response.status}`);
+    const error = new Error(`página ${page}: HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
   const data = typeof response.data === 'string' ? safeJson(response.data) : response.data;
   if (!data || !Array.isArray(data?.data?.cards)) {
@@ -192,8 +196,8 @@ function safeJson(s) {
 /**
  * 🎯 FUNCIÓN PRINCIPAL - Promociones MODO de Banco Macro
  *
- * Una página que falla se reintenta una vez (salvo un bloqueo de Cloudflare, que corta la
- * corrida). Si después de eso falla, la corrida entera falla: una lista con páginas de menos
+ * Una página que falla se reintenta una vez, salvo 403, 404 o bloqueo de Cloudflare.
+ * Si una página sigue fallando, la corrida entera falla: una lista con páginas de menos
  * se vería como promos que terminaron.
  */
 export async function getMacroPromotions({
@@ -220,7 +224,7 @@ export async function getMacroPromotions({
         try {
           parsed = parsePage(await httpGet(SLOTS_URL, { ...BASE_PARAMS, page }), page);
         } catch (error) {
-          if (error.blocked || attempt >= 2) throw error;
+          if (error.blocked || error.status === 403 || error.status === 404 || attempt >= 2) throw error;
           console.warn(`⚠️ ${error.message}; reintento`);
           await sleep(retryDelayMs);
         }

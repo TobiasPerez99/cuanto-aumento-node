@@ -13,7 +13,7 @@ import {
   normalizeMacroCard,
   isForAllModoBanks,
   getMacroPromotions,
-  SLOTS_URL,
+  parsePage,
 } from '../scrapers/promos/macro.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -89,7 +89,7 @@ test('getMacroPromotions: pagina con slots= (plural) y el uuid de Macro, y emite
   assert.equal(result.total, 6);
   assert.equal(result.total_reported, 6);
   assert.equal(calls.length, 2);
-  assert.equal(calls[0].url, SLOTS_URL);
+  assert.equal(calls[0].url, 'https://rewards-handler.playdigital.com.ar/slots');
   assert.equal(calls[0].params.slots, 'web-banco-hub-promos_corriendo');
   assert.equal(calls[0].params.slot, undefined);
   assert.equal(calls[0].params.banks, '6a089c91-a7d3-4199-a578-2132a3733f69');
@@ -111,6 +111,39 @@ test('un desafío de Cloudflare también corta sin reintentar', () => {
   const r = { status: 403, headers: { server: 'cloudflare', 'cf-ray': 'r', 'cf-mitigated': 'challenge' }, data: 'Just a moment...' };
   assert.match(cloudflareBlock(r), /desafío/);
   assert.equal(cloudflareBlock({ status: 200, headers: { server: 'cloudflare', 'cf-ray': 'r' }, data: {} }), null);
+});
+
+test('parsePage lee el JSON del listado y conserva los totales del hub', () => {
+  const page = fixture.pages[0];
+  assert.deepEqual(parsePage({ status: 200, data: JSON.stringify(page) }, 1), {
+    cards: page.data.cards,
+    totalPages: 2,
+    totalResults: 6,
+  });
+});
+
+test('un 404 de la primera página falla sin reintentar ni seguir paginando', async () => {
+  const calls = [];
+  const missing = { status: 404, data: { statusCode: 404, message: 'Cannot GET /slots/' } };
+  const result = await getMacroPromotions({ ...NO_WAIT, httpGet: fakeGet({ overrides: { 1: [missing] }, calls }) });
+  assert.equal(result.success, false);
+  assert.equal(result.error, 'página 1: HTTP 404');
+  assert.deepEqual(result.promotions, []);
+  assert.equal(calls.length, 1);
+});
+
+test('un 403 sin Cloudflare y un 406 CF-1013 detienen la corrida', async () => {
+  for (const response of [
+    { status: 403, data: { message: 'Forbidden' } },
+    { status: 406, data: { message: 'CF-1013' } },
+  ]) {
+    const calls = [];
+    const result = await getMacroPromotions({ ...NO_WAIT, httpGet: fakeGet({ overrides: { 1: [response] }, calls }) });
+    assert.equal(result.success, false);
+    assert.match(result.error, response.status === 403 ? /HTTP 403/ : /CF-1013/);
+    assert.deepEqual(result.promotions, []);
+    assert.equal(calls.length, 1);
+  }
 });
 
 test('un 500 pasajero se reintenta una vez; si sigue, la corrida falla (nunca lista parcial)', async () => {
