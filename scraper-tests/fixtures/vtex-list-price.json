@@ -1,0 +1,122 @@
+[
+  {
+    "source": "masonline",
+    "productId": "152791",
+    "productName": "Yerba Mate Suave Playadito 1kg",
+    "linkText": "yerba-mate-suave-playadito-1kg-2",
+    "items": [
+      {
+        "ean": "7793704000928",
+        "measurementUnit": "un",
+        "unitMultiplier": 1,
+        "images": [
+          {
+            "imageUrl": "https://masonlineprod.vteximg.com.br/arquivos/ids/225098/0779370400092-01-5802.jpg?v=637855394802470000"
+          }
+        ],
+        "sellers": [
+          {
+            "sellerDefault": true,
+            "commertialOffer": {
+              "Price": 3699,
+              "ListPrice": 5559,
+              "PriceWithoutDiscount": 3699,
+              "IsAvailable": true,
+              "AvailableQuantity": 99999
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "masonline",
+    "productId": "152792",
+    "productName": "Yerba Mate Suave Playadito 500gr",
+    "linkText": "yerba-mate-suave-playadito-500gr-2",
+    "items": [
+      {
+        "ean": "7793704000911",
+        "measurementUnit": "un",
+        "unitMultiplier": 1,
+        "images": [
+          {
+            "imageUrl": "https://masonlineprod.vteximg.com.br/arquivos/ids/225099/0779370400091-01-21665.jpg?v=637855394806070000"
+          }
+        ],
+        "sellers": [
+          {
+            "sellerDefault": true,
+            "commertialOffer": {
+              "Price": 2969,
+              "ListPrice": 2969,
+              "PriceWithoutDiscount": 2969,
+              "IsAvailable": true,
+              "AvailableQuantity": 99999
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "dia",
+    "productId": "313117",
+    "productName": "Cafe Tostado Molido Equilibrado Bonafide 200 Gr.",
+    "linkText": "cafe-tostado-molido-equilibrado-bonafide-200-gr-313117",
+    "items": [
+      {
+        "ean": "7792360097747",
+        "measurementUnit": "un",
+        "unitMultiplier": 1,
+        "images": [
+          {
+            "imageUrl": "https://ardiaprod.vteximg.com.br/arquivos/ids/371794/Cafe-Tostado-Molido-Equilibrado-Bonafide-200-Gr-_1.jpg?v=639156448517270000"
+          }
+        ],
+        "sellers": [
+          {
+            "sellerDefault": true,
+            "commertialOffer": {
+              "Price": 8335,
+              "ListPrice": 11110,
+              "PriceWithoutDiscount": 8335,
+              "IsAvailable": true,
+              "AvailableQuantity": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "source": "disco",
+    "productId": "316566",
+    "productName": "Yerba Mate Playadito Suave 1 Kg",
+    "linkText": "yerba-mate-playadito-suave-1-kg",
+    "items": [
+      {
+        "ean": "7793704000928",
+        "measurementUnit": "un",
+        "unitMultiplier": 1,
+        "images": [
+          {
+            "imageUrl": "https://jumboargentina.vteximg.com.br/arquivos/ids/711224/Yerba-Mate-Playadito-Suave-X1kg-1-854539.jpg?v=637938633804770000"
+          }
+        ],
+        "sellers": [
+          {
+            "sellerDefault": true,
+            "commertialOffer": {
+              "Price": 6498.37,
+              "ListPrice": 537055,
+              "PriceWithoutDiscount": 6498.37,
+              "IsAvailable": false,
+              "AvailableQuantity": 0
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -176,7 +176,9 @@ Gotchas que cuestan caro:
   Hoy ninguna de los 7 la supera.
 - El precio REST coincide con el de Intelligent Search (lo que muestra el storefront) en 1.392 de 1.394
   cruces, **descuentos incluidos** (`PriceWithoutDiscount`). Cencosud no usa ese campo: sus rebajas son promos.
-- ⚠️ **`ListPrice` viene multiplicado (×90 en Disco).** Se usa `PriceWithoutDiscount`.
+- ⚠️ **Precio de lista (`cores/listPrice.js`).** En Disco, Jumbo y Vea `ListPrice` viene multiplicado (×82 a ×100) y se
+  usa `PriceWithoutDiscount`. En las demás cuentas se usa `ListPrice` si está entre `Price` y 3 × `Price`, porque un
+  descuento cargado como precio de tabla deja `PriceWithoutDiscount` igual a `Price`; si no, `PriceWithoutDiscount`.
 - ⚠️ **La API devuelve páginas cortas en el medio de una categoría** (medido en producción en Masonline:
   páginas de 49 con el header diciendo que había más). Tomarlas como el final cortó "Desayunos y Meriendas"
   en 499 de 1.060 y la corrida se reportó completa. Con total conocido `walkTarget` pagina por **posición**
@@ -773,7 +775,7 @@ Optional:
 ## Known Issues & Quirks
 
 - **VTEX hash expiration:** sólo afecta al modo `search`. Si ese modo falla con `PersistedQueryNotFound`, re-extract hash (see `COMO_OBTENER_HASH.md`)
-- **ListPrice bug:** VTEX's `ListPrice` field is incorrect (82x multiplier). Use `PriceWithoutDiscount` instead (handled in `normalizeProduct()`)
+- **ListPrice bug:** in Cencosud (Disco, Jumbo, Vea) VTEX's `ListPrice` field is multiplied; the other accounts report the real list price there. See `cores/listPrice.js`.
 - **EAN filtering:** Products without EAN codes are discarded (`normalizeProduct` returns `null`)
 - **Master catalog dependency:** Follower scrapers silently skip products not in master catalog (check logs for `not_in_master` entries)
 - **Bank scrapers:** New bank-related scrapers in `scrapers/banks/` are in development (see `cores/modo.js` and `cores/saveHandlers.js` `saveBankModo` stub)

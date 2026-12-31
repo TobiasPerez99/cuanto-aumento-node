@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { resolveListPrice } from './listPrice.js';
 import { getMerchantId as defaultGetMerchantId, tallyProductCategory } from './vtex.js';
 
 /**
@@ -164,8 +165,8 @@ function commercialOffer(item) {
  *     del catálogo; un follower no mira las imágenes y descartarlo tiraría un
  *     precio válido).
  *
- * ⚠️ NUNCA se usa `ListPrice`: en VTEX viene multiplicado (×90 en el fixture). El
- * precio tachado correcto es `PriceWithoutDiscount`.
+ * El precio tachado lo decide `resolveListPrice()` (`cores/listPrice.js`): en Cencosud
+ * `ListPrice` viene multiplicado y en las demás cuentas es la lista real.
  *
  * El link se arma con el dominio que se está recorriendo y `linkText`, igual que el
  * camino de GraphQL: el catálogo de Cencosud es compartido y el link tiene que
@@ -191,8 +192,7 @@ export function normalizeCatalogProduct(rawProduct, { baseUrl, source, requireIm
     : [];
   if (requireImage && images.length === 0) return null;
 
-  const withoutDiscount = Number(offer.PriceWithoutDiscount);
-  const listPrice = Number.isFinite(withoutDiscount) && withoutDiscount > 0 ? withoutDiscount : price;
+  const listPrice = resolveListPrice(offer, price, source);
 
   // Precio de referencia (ej: precio por kg). `unitMultiplier` es 1 para la mayoría.
   const multiplier = Number(item.unitMultiplier);
