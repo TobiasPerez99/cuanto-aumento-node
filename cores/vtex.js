@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { resolveListPrice } from './listPrice.js';
 import { prisma } from '../config/prisma.js';
 /**
  * Obtiene o crea el ID del supermercado
@@ -278,9 +279,7 @@ export function normalizeProduct(rawProduct, baseUrl, source) {
   
   if (seller && seller.commertialOffer) {
     sellingPrice = seller.commertialOffer.Price;
-    // ListPrice en VTEX (Cencosud) viene con un valor erróneo (x82 aprox).
-    // Usamos PriceWithoutDiscount que parece ser el correcto.
-    listPrice = seller.commertialOffer.PriceWithoutDiscount || sellingPrice;
+    listPrice = resolveListPrice(seller.commertialOffer, sellingPrice, source);
   } else {
     // Fallback a priceRange si no hay info en seller (raro)
     sellingPrice = rawProduct.priceRange.sellingPrice.lowPrice;
