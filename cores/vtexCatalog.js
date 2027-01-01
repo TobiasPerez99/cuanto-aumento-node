@@ -869,6 +869,28 @@ export async function scrapeVtexCatalog({
       await sleep(delayMs);
     };
 
+    /**
+     * Vuelve a recorrer una categoría en una pasada final, con el total contado de nuevo.
+     * Con el conteo del arranque, una que perdió 25 productos o más durante la corrida (en
+     * Josimar lo agotado sale del índice) parecería cortada para siempre. Un conteo sin
+     * header no dice nada: se sigue con el anterior. Si el conteo falla, la categoría queda
+     * como caída y la toma la pasada siguiente.
+     */
+    const rewalk = async (target) => {
+      let total;
+      try {
+        const response = await guarded(() => get(searchUrl({ path: target.path, from: 0, to: 0 })));
+        total = parseResourcesTotal(response.headers?.resources);
+      } catch (error) {
+        if (error?.catalogAbort) throw error;
+        shortTargets.delete(target.path);
+        failed.push({ ...target, stage: 'walk', error: describeError(error) });
+        return;
+      }
+      await sleep(delayMs);
+      await walk({ ...target, total: total ?? target.total });
+    };
+
     const resolveNodes = async (nodes, parentPath) => {
       const resolved = await resolveCategoryTargets(nodes, {
         countTotal: (path) => guarded(() => countTotal(path)),
@@ -915,7 +937,7 @@ export async function scrapeVtexCatalog({
       // "error" una corrida que ya guardó casi todos sus precios.
       streak = 0;
       const pending = failed.splice(0);
-      for (const { target } of [...shortTargets.values()]) await walk(target);
+      for (const { target } of [...shortTargets.values()]) await rewalk(target);
       for (const entry of pending) {
         const node = entry.stage === 'count' ? treeIndex.get(entry.path) : null;
         if (node) {
@@ -923,7 +945,7 @@ export async function scrapeVtexCatalog({
           targets.push(...recovered);
           for (const target of recovered) await walk(target);
         } else if (entry.stage === 'walk') {
-          await walk(entry);
+          await rewalk(entry);
         } else {
           failed.push(entry);
         }

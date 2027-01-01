@@ -1252,6 +1252,79 @@ test('una categoría cortada se vuelve a recorrer en la pasada final', async () 
   assert.deepEqual(out.shortCategories, []);
 });
 
+/** "Almacén" declara 200 al contar y pierde 40 productos apenas arranca su recorrido. */
+const achicado = (despues) => {
+  const catalog = { '/1/': ALMACEN_200, '/2/': ['b1'] };
+  const vtex = fakeVtex({ tree: TREE, catalog });
+  return {
+    requests: vtex.requests,
+    httpGet: async (url) => {
+      const u = new URL(url);
+      if (url.includes('fq=C:/1/') && u.searchParams.get('_to') !== '0') catalog['/1/'] = ALMACEN_200.slice(0, 160);
+      return despues ? despues(url, vtex.httpGet) : vtex.httpGet(url);
+    },
+  };
+};
+
+test('una categoría que se achica de verdad durante la corrida no la deja incompleta', async () => {
+  const pausas = [];
+
+  const out = await scrapeVtexCatalog(baseOptions(achicado(), {
+    onProductFound: null, sleep: async (ms) => { if (ms >= 30000) pausas.push(ms); },
+  }));
+
+  assert.equal(out.complete, true);
+  assert.deepEqual(out.incompleteReasons, []);
+  assert.deepEqual(out.shortCategories, []);
+  assert.equal(out.totalProducts, 161);
+  assert.equal(out.pageGaps, 0);
+  assert.deepEqual(pausas, [30000], 'alcanza con la primera pasada final');
+});
+
+for (const [caso, romper] of [
+  ['falla', () => { throw { response: { status: 500 } }; }],
+  ['viene vacío y sin header', () => ({ status: 200, data: [], headers: {} })],
+]) {
+  test(`si el conteo nuevo ${caso}, la categoría corta no se da por completa`, async () => {
+    let pasadaFinal = false;
+    const vtex = achicado((url, get) => {
+      const esConteo = url.includes('fq=C:/1/') && new URL(url).searchParams.get('_to') === '0';
+      return pasadaFinal && esConteo ? romper() : get(url);
+    });
+
+    const out = await scrapeVtexCatalog(baseOptions(vtex, {
+      onProductFound: null, sleep: async (ms) => { if (ms >= 30000) pasadaFinal = true; },
+    }));
+
+    assert.equal(out.success, true);
+    assert.equal(out.complete, false);
+  });
+}
+
+test('una categoría caída que además se achicó se cuenta de nuevo al reintentarla', async () => {
+  const catalog = { '/1/': ALMACEN_200 };
+  const vtex = fakeVtex({ tree: TREE, catalog });
+  let pausas = 0;
+  const httpGet = async (url) => {
+    const esPagina = url.includes('fq=C:/1/') && new URL(url).searchParams.get('_to') !== '0';
+    // Caída en el recorrido y en la primera pasada final; en la segunda responde.
+    if (esPagina && pausas < 2) throw { response: { status: 500 } };
+    return vtex.httpGet(url);
+  };
+
+  const out = await scrapeVtexCatalog(baseOptions({ httpGet }, {
+    onProductFound: null,
+    sleep: async (ms) => {
+      if (ms < 30000) return;
+      pausas++;
+      catalog['/1/'] = ALMACEN_200.slice(0, 160);
+    },
+  }));
+
+  assert.equal(out.complete, true);
+  assert.equal(out.totalProducts, 160);
+});
+
 /** Josimar: sin canal ni filtro, pero confirma por EAN lo que el recorrido no vio. */
 const josimarOptions = (vtex, extra = {}) =>
   baseOptions(vtex, { salesChannel: null, onlyAvailable: false, confirmAbsences: true, ...extra });

@@ -186,7 +186,7 @@ Gotchas que cuestan caro:
   hasta el total del header (el más reciente) y lo que faltó se informa en `pageGaps`; sólo sin total una
   página corta es el final. No lo detecta una corrida en seco desde otra IP: en seco las páginas vinieron llenas.
 - **Página cortada (ahorrapp#77):** si a una página le faltan 25 productos o más de los declarados (el mayor entre el header y
-  el conteo previo), se reintenta en el momento y en las pasadas finales; si no se recompone queda en `shortCategories` y la
+  el conteo previo), se reintenta en el momento y en las pasadas finales, que vuelven a contar la categoría (si se achicó de verdad, vale el total nuevo); si no se recompone queda en `shortCategories` y la
   corrida sale incompleta (`short_pages`). Las páginas de 49 siguen sin bloquear nada.
 - La API tira **500 en ráfagas** (medido en Carrefour y Masonline; Josimar los sostiene más de un
   minuto): la misma URL responde segundos después. Por eso cada request se reintenta hasta 4 veces
