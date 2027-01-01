@@ -109,3 +109,11 @@ test('se puede pisar el handler para una corrida en seco', async () => {
 
   assert.equal(options.onProductFound, null);
 });
+
+test('las demás cadenas conservan su pasada de stock: confirmAbsences es sólo de Josimar (ahorrapp#77)', async () => {
+  for (const key of Object.keys(VTEX_MERCHANTS)) {
+    const { options } = await resolveVtexRun(key);
+    assert.equal(options.onlyAvailable, true, key);
+    assert.equal(options.confirmAbsences, undefined, key);
+  }
+});

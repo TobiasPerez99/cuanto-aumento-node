@@ -185,6 +185,9 @@ Gotchas que cuestan caro:
   en 499 de 1.060 y la corrida se reportó completa. Con total conocido `walkTarget` pagina por **posición**
   hasta el total del header (el más reciente) y lo que faltó se informa en `pageGaps`; sólo sin total una
   página corta es el final. No lo detecta una corrida en seco desde otra IP: en seco las páginas vinieron llenas.
+- **Página cortada (ahorrapp#77):** si a una página le faltan 25 productos o más de los declarados (el mayor entre el header y
+  el conteo previo), se reintenta en el momento y en las pasadas finales; si no se recompone queda en `shortCategories` y la
+  corrida sale incompleta (`short_pages`). Las páginas de 49 siguen sin bloquear nada.
 - La API tira **500 en ráfagas** (medido en Carrefour y Masonline; Josimar los sostiene más de un
   minuto): la misma URL responde segundos después. Por eso cada request se reintenta hasta 4 veces
   (1,5 / 3 / 4,5 s; 429 y 403 con 15 / 30 / 45 s) y, al final, las categorías que fallaron sueltas se
@@ -195,7 +198,7 @@ Gotchas que cuestan caro:
   `linkText` (el catálogo es compartido: el `link` absoluto podría ser de otra cadena).
 
 **Resultado: "exitosa" no es "completa".** Además de `success`, cada corrida reporta `complete` con su porqué en
-`incompleteReasons` (`eans_mode`, `partial`, `failed_categories`, `oversized_categories`, `node_cap`),
+`incompleteReasons` (`eans_mode`, `partial`, `failed_categories`, `oversized_categories`, `node_cap`, `short_pages`, `unconfirmed_absences`),
 `expectedTotal`, `failedCategories`, `oversizedCategories`, `unreachableProducts`, `salesChannel` y `requestCount`.
 `unreachableProducts` son los que ninguna consulta alcanza (fuera del árbol, o colgados de un padre sin estar en
 ningún hijo): su precio no se refresca, así que **no** vuelven incompleta la corrida y vencen como cualquier otro.
@@ -216,7 +219,9 @@ VTEX lo da en $0), lo que vuelve disponible entra como un producto más y lo que
 Así el barrido de Laravel la cuenta como vista y la ficha dice "Sin stock" en vez de vencerla. Sólo las filas
 conocidas: consultar sin filtro cualquier EAN de Cencosud traería productos que la cadena nunca vendió. Un lote
 que falla se cuenta (`stockCheck.failedBatches`) y no vuelve incompleta la corrida. No corre en seco, en
-corridas incompletas ni sin filtro (Josimar ya recorre lo que está sin stock).
+corridas incompletas ni sin filtro, **salvo con `confirmAbsences` (Josimar)**: su recorrido no filtra, pero la tienda saca del
+índice lo que se agota, así que lo que no se vio se vuelve a preguntar por EAN antes de darlo por ausente. Ahí los lotes caídos
+se reintentan tras las pausas finales y, si siguen caídos, la corrida sale incompleta (`unconfirmed_absences`).
 
 **El camino viejo de GraphQL** (`cores/vtex.js`, modo `search`): `GET /_v/segment/graphql/v1/?operationName=productSuggestions&extensions={persistedQuery: {sha256Hash: "...", ...}}`,
 con el hash de `VTEX_SHA256_HASH`. `normalizeProduct()` toma `items[0].ean`, `commertialOffer.Price` y el precio
@@ -670,6 +675,10 @@ suma un competidor real en ~2.700 productos.
   `is_available = false`. Sin `sc` la API usa el canal por defecto del host (el 5).
 - ⚠️ **Hay que recorrer por categoría.** `_from > 2500` devuelve **HTTP 400**, así que no se puede paginar el
   catálogo entero de corrido. El árbol está en `/api/catalog_system/pub/category/tree/3` (14 departamentos).
+- ⚠️ **Lo agotado desaparece del índice** (medido el 2027-01-01, ahorrapp#77): en 250 productos de dos departamentos no había
+  ninguno sin stock, y los 198 que el catálogo declara sin stock son, en la muestra, fichas abandonadas de 2020-2022. Un
+  producto retirado no vuelve por categoría, EAN ni id, y su ficha responde **200 con el producto vacío**: no usar ese 200
+  como prueba de que se vende.
 - ⚠️ El recorrido propio que tenía antes bajaba a las subcategorías con el id suelto (`C:/17/`), que da 0: el
   día que Almacén (2.260) pasara la ventana, se habría perdido entero sin aviso. El core usa el path completo.
 

@@ -1,4 +1,4 @@
-import { saveFollowerProduct } from '../cores/saveHandlers.js';
+import { listMerchantEans, markMerchantProductOutOfStock, saveFollowerProduct } from '../cores/saveHandlers.js';
 import { productEans } from '../cores/categories.js';
 import {
   isRetryableError,
@@ -37,6 +37,14 @@ export { isRetryableError, parseResourcesTotal };
  * Vea sí), así que no hace falta filtrar, y recorrer también lo que está sin stock
  * es lo que permite escribir `is_available = false` en vez de contarlo como
  * ausencia. Sin `sc` la API usa el canal por defecto del host (el 5).
+ *
+ * ⚠️ **Pero lo que se agota no siempre vuelve "sin stock": la tienda suele sacarlo del
+ * índice** (ahorrapp#77, medido el 2027-01-01). Ahí no lo encuentra ninguna consulta (ni
+ * por categoría, ni por EAN, ni por id) y la ficha responde 200 con el producto vacío: un
+ * 200 de `/…/p` NO prueba que siga a la venta. Vuelve solo al reponerse. Por eso, después
+ * del recorrido, las filas conocidas que no aparecieron se consultan por EAN
+ * (`confirmAbsences`): lo que la tienda ofrece se guarda, lo que no vuelve por ninguna vía
+ * es una ausencia, y si esa consulta falla la corrida no es completa.
  *
  * ⚠️ **El recorrido por departamento NO cubre el 100% del catálogo, y la
  * paginación no es la culpable.** Los headers `resources` dan 5691 para la
@@ -134,6 +142,9 @@ export async function getJosimarMainProducts(mode = 'categories', options = {}) 
     onlyAvailable: false,
     requireImage: false,
     onProductFound,
+    listKnownEans: listMerchantEans,
+    onProductOutOfStock: markMerchantProductOutOfStock,
+    confirmAbsences: true,
     mode: mode === 'eans' ? 'eans' : 'categories',
     eans: productEans,
     categoryPaths: categoryIds && categoryIds.length > 0 ? categoryIds.map((id) => `/${id}/`) : null,
