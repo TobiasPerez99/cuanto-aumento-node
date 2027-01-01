@@ -178,7 +178,8 @@ Gotchas que cuestan caro:
   cruces, **descuentos incluidos** (`PriceWithoutDiscount`). Cencosud no usa ese campo: sus rebajas son promos.
 - ⚠️ **Precio de lista (`cores/listPrice.js`).** En Disco, Jumbo y Vea `ListPrice` viene multiplicado (×82 a ×100) y se
   usa `PriceWithoutDiscount`. En las demás cuentas se usa `ListPrice` si está entre `Price` y 3 × `Price`, porque un
-  descuento cargado como precio de tabla deja `PriceWithoutDiscount` igual a `Price`; si no, `PriceWithoutDiscount`.
+  descuento cargado como precio de tabla deja `PriceWithoutDiscount` igual a `Price`; si no, `PriceWithoutDiscount`. Con
+  las dos dentro de ese rango vale la mayor (ahorrapp#195).
 - ⚠️ **La API devuelve páginas cortas en el medio de una categoría** (medido en producción en Masonline:
   páginas de 49 con el header diciendo que había más). Tomarlas como el final cortó "Desayunos y Meriendas"
   en 499 de 1.060 y la corrida se reportó completa. Con total conocido `walkTarget` pagina por **posición**

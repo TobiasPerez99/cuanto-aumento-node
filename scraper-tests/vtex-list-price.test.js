@@ -55,3 +55,11 @@ test('un ListPrice increíble cae a PriceWithoutDiscount', () => {
 test('sin ListPrice creíble ni PriceWithoutDiscount, la lista es el precio', () => {
   assert.deepEqual(listOf(withOffer({ Price: 100, ListPrice: 9000, PriceWithoutDiscount: 0 }), 'dia'), [100, 100]);
 });
+
+test('con dos listas creíbles se queda con la mayor', () => {
+  const caso = (ListPrice, PriceWithoutDiscount) =>
+    listOf(withOffer({ Price: 100, ListPrice, PriceWithoutDiscount }), 'carrefour');
+  assert.deepEqual(caso(120, 150), [150, 150]);
+  assert.deepEqual(caso(150, 120), [150, 150]);
+  assert.deepEqual(caso(120, 900), [120, 120]);  // PriceWithoutDiscount increíble: no gana
+});
