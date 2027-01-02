@@ -32,6 +32,8 @@ import { getMerchantId as defaultGetMerchantId, tallyProductCategory } from './v
  * ⚠️ **"Exitosa" no es "completa".** Una categoría que falla después de los
  * reintentos no aborta la corrida —los precios que llegaron se guardan— pero la
  * deja `complete: false`, y Laravel no cuenta ausencias de una corrida incompleta.
+ * También la deja incompleta una página cortada (HTTP 200 con media página o más de menos)
+ * que no se recompone.
  * Lo mismo el modo `eans` y las corridas acotadas a algunas categorías, que por
  * definición no recorren el catálogo.
  *
@@ -80,6 +82,13 @@ const ABORT_AFTER_CONSECUTIVE_FAILURES = 3;
  * más de un minuto; una sola pasada a los 30 s lo encontraba todavía caído.
  */
 const RETRY_FAILED_PAUSES_MS = [30000, 90000];
+
+/**
+ * Cuántos productos prometidos pueden faltar en una página antes de tratarla como
+ * cortada (ahorrapp#77). Las páginas de 49 son normales en VTEX y no bloquean nada; una a
+ * la que le falta media página o más es una respuesta rota, aunque venga con HTTP 200.
+ */
+const SHORT_PAGE_MISSING = PAGE_SIZE / 2;
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
@@ -457,22 +466,23 @@ export async function walkTarget(target, { fetchPage, onBatch, sleep = defaultSl
  * vuelve disponible (repuesto entre el recorrido y la pasada, o fuera del árbol) entra
  * por `handleBatch` como cualquier producto; lo que no vuelve es una ausencia real.
  *
- * Un lote que falla tras los reintentos se cuenta y se sigue: esas filas quedan como
- * antes de esta pasada (ausentes), que es peor que "sin stock" pero no es un dato falso.
+ * Un lote que falla tras los reintentos se vuelve a pedir después de cada pausa de
+ * `retryPauses`; si sigue caído se cuenta en `failedBatches`.
  */
-async function checkUnseenStock({ merchantId, known, seenEans, query, handleBatch, onProductOutOfStock, sleep, delayMs }) {
+async function checkUnseenStock({
+  merchantId, known, seenEans, query, handleBatch, onProductOutOfStock, sleep, delayMs, retryPauses = [],
+}) {
   const candidates = [...new Set(asArray(known).map((e) => String(e).trim()).filter((e) => e && !seenEans.has(e)))];
   const result = { candidates: candidates.length, outOfStock: 0, backInStock: 0, notFound: 0, failedBatches: 0 };
 
-  for (let i = 0; i < candidates.length; i += EAN_BATCH_SIZE) {
-    const batch = candidates.slice(i, i + EAN_BATCH_SIZE);
+  // Devuelve `false` si el lote no se pudo consultar.
+  const checkBatch = async (batch) => {
     let rawProducts;
     try {
       rawProducts = asArray((await query(batch)).data);
     } catch (error) {
-      result.failedBatches++;
-      console.warn(`   ⚠️ Pasada de stock: el lote ${i}..${i + batch.length - 1} falló (${describeError(error)})`);
-      continue;
+      console.warn(`   ⚠️ Pasada de stock: un lote de ${batch.length} EAN falló (${describeError(error)})`);
+      return false;
     }
 
     const available = [];
@@ -494,9 +504,28 @@ async function checkUnseenStock({ merchantId, known, seenEans, query, handleBatc
     }
     if (available.length > 0) await handleBatch(available);
     result.notFound += batch.length - answered.size;
+    return true;
+  };
 
-    if (i + EAN_BATCH_SIZE < candidates.length) await sleep(delayMs);
+  const checkAll = async (batches) => {
+    const failedBatches = [];
+    for (const [i, batch] of batches.entries()) {
+      if (i > 0) await sleep(delayMs);
+      if (!(await checkBatch(batch))) failedBatches.push(batch);
+    }
+    return failedBatches;
+  };
+
+  const batches = [];
+  for (let i = 0; i < candidates.length; i += EAN_BATCH_SIZE) batches.push(candidates.slice(i, i + EAN_BATCH_SIZE));
+
+  let pending = await checkAll(batches);
+  for (const pauseMs of retryPauses) {
+    if (pending.length === 0) break;
+    await sleep(pauseMs);
+    pending = await checkAll(pending);
   }
+  result.failedBatches = pending.length;
 
   return result;
 }
@@ -540,6 +569,10 @@ function indexTree(tree, parent = '/', index = new Map()) {
  *                   comercio ya tiene. Con `onProductOutOfStock`, habilita la pasada de stock.
  * @param {Function|null} [options.onProductOutOfStock] `(ean, merchantId)`: marca sin stock
  *                   un producto que el filtro de disponibilidad escondió (SCRAPER-002).
+ * @param {boolean} [options.confirmAbsences] hacer esa misma pasada aunque el recorrido no
+ *                   filtre disponibilidad, y no dar la corrida por completa si no se pudo
+ *                   terminar: sin ella, lo que no vio el recorrido no es una ausencia
+ *                   confirmada (Josimar, ahorrapp#77).
  * @param {'categories'|'eans'} [options.mode]
  * @param {string[]} [options.eans]         EANs del modo `eans`
  * @param {string[]|null} [options.categoryPaths] recorrer sólo estas categorías ('/1/', '/1/17/')
@@ -555,6 +588,7 @@ export async function scrapeVtexCatalog({
   onRawProducts = null,
   listKnownEans = null,
   onProductOutOfStock = null,
+  confirmAbsences = false,
   mode = 'categories',
   eans = [],
   categoryPaths = null,
@@ -575,8 +609,11 @@ export async function scrapeVtexCatalog({
   let discardedCount = 0;
   let rawCount = 0;
   let requestCount = 0;
-  // Productos que el header prometía y no vinieron en páginas cortas (ver walkTarget).
-  let pageGaps = 0;
+  // Productos que el header prometía y no vinieron en páginas cortas (ver walkTarget), por
+  // categoría: volver a recorrer una reemplaza su cuenta en vez de sumarla dos veces.
+  const gapsByPath = new Map();
+  // Categorías con páginas cortadas que no se recompusieron: path → { target, missing }.
+  const shortTargets = new Map();
 
   let channel = null;
   let expectedTotal = null;
@@ -603,12 +640,15 @@ export async function scrapeVtexCatalog({
     if (failed.length > 0) incompleteReasons.push('failed_categories');
     if (oversized.length > 0) incompleteReasons.push('oversized_categories');
     if (truncatedByCap) incompleteReasons.push('node_cap');
+    if (shortTargets.size > 0) incompleteReasons.push('short_pages');
+    if (confirmAbsences && stockCheck?.failedBatches > 0) incompleteReasons.push('unconfirmed_absences');
     const complete = success && incompleteReasons.length === 0;
 
     // Productos que ninguna consulta alcanza: colgados de un padre sin estar en un hijo,
     // o fuera del árbol (el catálogo declara más de lo que suman los departamentos).
     // Su precio no se refresca, así que no vuelven incompleta la corrida: se informan.
     const outsideTree = expectedTotal != null && rootTotal != null ? Math.max(0, expectedTotal - rootTotal) : 0;
+    const pageGaps = [...gapsByPath.values()].reduce((sum, n) => sum + n, 0);
     const unreachableProducts = hanging.reduce((sum, h) => sum + h.count, 0) + outsideTree;
 
     const result = {
@@ -629,6 +669,7 @@ export async function scrapeVtexCatalog({
       visitedCategories: visitedPaths.size,
       failedCategories: failed.map(({ path, name, error: message }) => ({ path, name, error: message })),
       oversizedCategories: oversized,
+      shortCategories: [...shortTargets.values()].map(({ target, missing }) => ({ path: target.path, name: target.name, missing })),
       incompleteReasons,
       truncatedByCap,
       unreachableProducts,
@@ -650,6 +691,7 @@ export async function scrapeVtexCatalog({
     if (unreachableProducts > 0) console.log(`   🔒 ${unreachableProducts} productos que ninguna consulta alcanza (fuera del árbol o colgados de un padre)`);
     if (stockCheck) console.log(`   📦 Sin stock: ${stockCheck.outOfStock} de ${stockCheck.candidates} filas que el recorrido no vio${stockCheck.failedBatches ? ` (⚠️ ${stockCheck.failedBatches} lote(s) fallaron)` : ''}`);
     if (failed.length) console.warn(`   ⚠️ ${failed.length} categoría(s) sin recorrer: ${failed.map((f) => f.name || f.path).join(', ')}`);
+    if (shortTargets.size) console.warn(`   ⚠️ ${shortTargets.size} categoría(s) con páginas cortadas: ${result.shortCategories.map((c) => `${c.name || c.path} (${c.missing})`).join(', ')}`);
     if (!success) console.error(`   ❌ ${error}`);
     else if (!complete) console.warn('   ⚠️ Corrida INCOMPLETA: no recorrió el catálogo entero, no sirve para inferir ausencias.');
     return result;
@@ -768,22 +810,53 @@ export async function scrapeVtexCatalog({
       );
     }
 
-    const fetchPage = async (path, from) => {
-      const response = await get(searchUrl({ path, from }));
-      return { products: asArray(response.data), total: parseResourcesTotal(response.headers?.resources) };
+    const readPage = async (target, from) => {
+      const response = await get(searchUrl({ path: target.path, from }));
+      const products = asArray(response.data);
+      const total = parseResourcesTotal(response.headers?.resources);
+      // El mayor entre el header y el conteo previo: una respuesta rota también puede
+      // declarar un total de menos, y creerle cortaría la categoría ahí sin aviso.
+      const declared = Math.max(total ?? 0, target.total ?? 0);
+      const missing = Math.max(0, Math.min(PAGE_SIZE, declared - from) - products.length);
+      return { products, total, declared, missing, cut: missing >= SHORT_PAGE_MISSING };
+    };
+
+    /**
+     * Lector de páginas de una categoría que no toma una página cortada por buena: la
+     * reintenta y, si no se recompone, lo anota en `lost` y sigue hasta el total declarado.
+     * Tras la primera que no se recompone no insiste con las demás de esa categoría (de
+     * eso se encarga la pasada final).
+     */
+    const pageReader = (target) => {
+      const reader = { lost: 0, fetchPage: null };
+      reader.fetchPage = async (_path, from) => {
+        let page = await readPage(target, from);
+        for (let attempt = 1; page.cut && reader.lost === 0 && attempt < MAX_ATTEMPTS; attempt++) {
+          await sleep(RETRY_DELAY_MS * attempt);
+          page = await readPage(target, from);
+        }
+        if (!page.cut) return page;
+        reader.lost += page.missing;
+        return { products: page.products, total: page.declared };
+      };
+      return reader;
     };
 
     const walk = async (target) => {
       visitedPaths.add(target.path);
+      gapsByPath.delete(target.path);
+      shortTargets.delete(target.path);
+      const reader = pageReader(target);
       const label = target.name ? `${target.name} (${target.path})` : target.path;
       try {
         const { fetched, missing, truncated } = await guarded(() =>
-          walkTarget(target, { fetchPage, onBatch: handleBatch, sleep, delayMs })
+          walkTarget(target, { fetchPage: reader.fetchPage, onBatch: handleBatch, sleep, delayMs })
         );
         if (missing > 0) {
-          pageGaps += missing;
+          gapsByPath.set(target.path, missing);
           console.warn(`   ⚠️ ${label}: ${missing} productos que el catálogo declara no vinieron en páginas cortas`);
         }
+        if (reader.lost > 0) shortTargets.set(target.path, { target, missing: reader.lost });
         if (truncated && !oversized.some((o) => o.path === target.path)) {
           oversized.push({ path: target.path, name: target.name, total: target.total });
         }
@@ -794,6 +867,28 @@ export async function scrapeVtexCatalog({
         console.error(`   ❌ ${label} falló y se saltea: ${describeError(error)}`);
       }
       await sleep(delayMs);
+    };
+
+    /**
+     * Vuelve a recorrer una categoría en una pasada final, con el total contado de nuevo.
+     * Con el conteo del arranque, una que perdió 25 productos o más durante la corrida (en
+     * Josimar lo agotado sale del índice) parecería cortada para siempre. Un conteo sin
+     * header no dice nada: se sigue con el anterior. Si el conteo falla, la categoría queda
+     * como caída y la toma la pasada siguiente.
+     */
+    const rewalk = async (target) => {
+      let total;
+      try {
+        const response = await guarded(() => get(searchUrl({ path: target.path, from: 0, to: 0 })));
+        total = parseResourcesTotal(response.headers?.resources);
+      } catch (error) {
+        if (error?.catalogAbort) throw error;
+        shortTargets.delete(target.path);
+        failed.push({ ...target, stage: 'walk', error: describeError(error) });
+        return;
+      }
+      await sleep(delayMs);
+      await walk({ ...target, total: total ?? target.total });
     };
 
     const resolveNodes = async (nodes, parentPath) => {
@@ -834,14 +929,15 @@ export async function scrapeVtexCatalog({
     // acepta un número (una pasada) o una lista de pausas (una pasada por cada una).
     const finalPauses = Array.isArray(retryFailedPauseMs) ? retryFailedPauseMs : [retryFailedPauseMs];
     for (const pauseMs of finalPauses) {
-      if (failed.length === 0) break;
-      console.log(`🔁 Reintentando ${failed.length} categoría(s) en ${pauseMs / 1000}s...`);
+      if (failed.length === 0 && shortTargets.size === 0) break;
+      console.log(`🔁 Reintentando ${failed.length + shortTargets.size} categoría(s) en ${pauseMs / 1000}s...`);
       await sleep(pauseMs);
       // La racha arranca de cero: dos fallos al final del recorrido más el primer
       // reintento no son "tres categorías seguidas caídas", y abortar acá tiraría a
       // "error" una corrida que ya guardó casi todos sus precios.
       streak = 0;
       const pending = failed.splice(0);
+      for (const { target } of [...shortTargets.values()]) await rewalk(target);
       for (const entry of pending) {
         const node = entry.stage === 'count' ? treeIndex.get(entry.path) : null;
         if (node) {
@@ -849,7 +945,7 @@ export async function scrapeVtexCatalog({
           targets.push(...recovered);
           for (const target of recovered) await walk(target);
         } else if (entry.stage === 'walk') {
-          await walk(entry);
+          await rewalk(entry);
         } else {
           failed.push(entry);
         }
@@ -862,8 +958,11 @@ export async function scrapeVtexCatalog({
     // que no vio" incluye categorías enteras que no se recorrieron— y sólo para las filas
     // que el comercio ya tiene: en el catálogo compartido de Cencosud, consultar sin filtro
     // cualquier EAN traería productos que esta cadena nunca vendió.
+    //
+    // Con `confirmAbsences` corre también sin el filtro: es la segunda consulta que
+    // distingue "el recorrido no lo trajo" de "la tienda ya no lo ofrece".
     const walkComplete = !partial && failed.length === 0 && oversized.length === 0 && !truncatedByCap;
-    if (walkComplete && onlyAvailable && merchantId && listKnownEans && onProductOutOfStock) {
+    if (walkComplete && (onlyAvailable || confirmAbsences) && merchantId && listKnownEans && onProductOutOfStock) {
       stockCheck = await checkUnseenStock({
         merchantId,
         known: await listKnownEans(merchantId),
@@ -873,6 +972,7 @@ export async function scrapeVtexCatalog({
         onProductOutOfStock,
         sleep,
         delayMs,
+        retryPauses: confirmAbsences ? finalPauses : [],
       });
     }
 

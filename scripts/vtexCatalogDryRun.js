@@ -39,6 +39,7 @@ if (targets.length === 0) {
 // el id es de mentira y el "guardado" sólo anota el EAN.
 const dryOptions = (seen) => ({
   getMerchantId: async () => -1,
+  listKnownEans: async () => [],
   onProductFound: async (product) => {
     seen.push(product.ean);
     return { saved: false, reason: 'dry_run' };
@@ -68,6 +69,7 @@ for (const key of targets) {
     categorias: result.totalCategories,
     fallidas: result.failedCategories?.length ?? 0,
     truncadas: result.oversizedCategories?.length ?? 0,
+    cortadas: result.shortCategories?.length ?? 0,
     huecos: result.pageGaps ?? 0,
     requests: result.requestCount,
     segundos: result.durationSeconds,

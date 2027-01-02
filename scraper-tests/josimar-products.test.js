@@ -331,3 +331,36 @@ test('getJosimarMainProducts baja por path completo, sin canal y sin filtro de d
   assert.ok(requests.every((u) => !u.includes('sc=') && !u.includes('isAvailable')), 'Josimar usa el canal del host');
   assert.ok(!requests.some((u) => u.includes('/api/segments')));
 });
+
+test('getJosimarMainProducts confirma por EAN las filas conocidas que el recorrido no vio (ahorrapp#77)', async () => {
+  const raw = (ean) => {
+    const p = structuredClone(records[0]);
+    p.items[0].ean = ean;
+    return p;
+  };
+  const requests = [];
+  const httpGet = async (url) => {
+    requests.push(url);
+    const u = new URL(url);
+    if (u.pathname.endsWith('/category/tree/3')) return { status: 200, data: [{ id: 1, name: 'Almacen', children: [] }], headers: {} };
+    const eans = u.searchParams.getAll('fq').filter((f) => f.startsWith('alternateIds_Ean:')).map((f) => f.split(':')[1]);
+    // '7790002' está a la venta pero ninguna categoría lo devuelve; '7790003' salió de la tienda.
+    const data = eans.length ? eans.filter((e) => e === '7790002').map(raw) : [raw('7790001')];
+    return { status: 206, data, headers: { resources: `0-49/${data.length}` } };
+  };
+  const guardados = [];
+
+  const out = await getJosimarMainProducts('categories', {
+    httpGet,
+    sleep: async () => {},
+    getMerchantId: async () => 300,
+    onProductFound: async (p) => { guardados.push(p.ean); return { saved: true }; },
+    listKnownEans: async () => ['7790001', '7790002', '7790003'],
+    onProductOutOfStock: async () => true,
+  });
+
+  assert.deepEqual(guardados, ['7790001', '7790002']);
+  assert.equal(out.complete, true);
+  assert.equal(out.stockCheck.notFound, 1);
+  assert.ok(requests.every((u) => !u.includes('sc=')));
+});
